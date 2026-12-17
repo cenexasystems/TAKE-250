@@ -1,3 +1,5 @@
-import POSBilling from "../zera/page";
+import { redirect } from "next/navigation";
 
-export default POSBilling;
+export default function LegacyTake250Route() {
+  redirect("/pos/admin/secure/control-panel/nandara");
+}

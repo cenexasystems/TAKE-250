@@ -25,7 +25,7 @@ export default function Home() {
 
         <div className="flex items-center gap-3">
           <Link
-            href="/pos/admin/secure/control-panel/take250"
+            href="/pos/admin/secure/control-panel/nandara"
             className="flex items-center gap-1.5 px-4 py-1.5 bg-gradient-to-r from-[#D4AF37] to-[#B89730] hover:from-[#F3E5AB] hover:to-[#D4AF37] text-black font-extrabold text-xs uppercase tracking-wider rounded-lg shadow-[0_2px_12px_rgba(212,175,55,0.25)] transition-all cursor-pointer"
           >
             <ShoppingBag className="w-3.5 h-3.5" />
