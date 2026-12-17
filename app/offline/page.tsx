@@ -17,10 +17,10 @@ export default function OfflinePage() {
           </div>
           <div>
             <span className="text-sm font-black text-white tracking-wider uppercase block">
-              Take<span className="text-[#D4AF37]">250</span>
+              Nandara
             </span>
             <span className="text-[9px] text-[#D4AF37] font-bold tracking-widest block uppercase -mt-0.5">
-              Dress & Footwear
+              Fashion for Everyone
             </span>
           </div>
         </div>

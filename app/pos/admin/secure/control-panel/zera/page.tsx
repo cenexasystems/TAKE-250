@@ -1703,10 +1703,10 @@ export default function POSBilling() {
                 </div>
                 <div>
                   <span className="font-black text-sm tracking-tight text-[#FFFFFF] block uppercase">
-                    Take<span className="text-[#D4AF37]">250</span>
+                    Nandara
                   </span>
                   <span className="text-[9px] text-[#D4AF37] font-bold tracking-widest block uppercase -mt-0.5">
-                    Dress & Footwear
+                    Fashion for Everyone
                   </span>
                 </div>
               </div>
@@ -1798,7 +1798,7 @@ export default function POSBilling() {
             )}
             <div>
               <h1 className="text-base sm:text-lg font-black text-[#000000] tracking-tight uppercase">
-                Take<span className="text-[#8C6D23]">250</span>shop <span className="text-xs text-neutral-500 font-bold lowercase">dress & footwear</span>
+                Nandara <span className="text-xs text-neutral-500 font-bold lowercase">fashion for everyone</span>
               </h1>
             </div>
           </div>
