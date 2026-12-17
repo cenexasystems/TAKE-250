@@ -1,6 +1,6 @@
-const CACHE_VERSION = 'v2.0.0-take250';
-const CACHE_STATIC_NAME = `take250-static-${CACHE_VERSION}`;
-const CACHE_DYNAMIC_NAME = `take250-dynamic-${CACHE_VERSION}`;
+const CACHE_VERSION = 'v2.1.0-nandara';
+const CACHE_STATIC_NAME = `nandara-static-${CACHE_VERSION}`;
+const CACHE_DYNAMIC_NAME = `nandara-dynamic-${CACHE_VERSION}`;
 
 // Precache essential app shell assets
 const PRECACHE_ASSETS = [

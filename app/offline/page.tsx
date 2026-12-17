@@ -13,7 +13,7 @@ export default function OfflinePage() {
       <header className="border-b border-[#D4AF37]/20 py-4 px-6 sm:px-12 flex justify-center items-center bg-[#0d0d0d]/90 backdrop-blur-md sticky top-0 z-40">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-black border border-[#D4AF37]/40 p-1 flex items-center justify-center shadow-sm">
-            <img src="/icon.png" alt="Take250 Logo" className="w-full h-full object-contain" />
+            <img src="/icon.png" alt="Nandara logo" className="w-full h-full object-contain" />
           </div>
           <div>
             <span className="text-sm font-black text-white tracking-wider uppercase block">
@@ -69,10 +69,10 @@ export default function OfflinePage() {
       {/* Footer */}
       <footer className="border-t border-[#D4AF37]/20 py-6 text-center bg-[#0a0a0a]">
         <p className="text-[10px] font-bold text-[#D4AF37] tracking-widest uppercase">
-          Take250shop dress & footwear • Karanthai, Thanjavur
+          Nandara • Fashion for Everyone • Kundrathur, Chennai
         </p>
         <p className="text-[9px] font-semibold text-neutral-500 uppercase tracking-wider mt-1">
-          © {new Date().getFullYear()} Take250. All Rights Reserved.
+          No: 64/4, Pallavaram Main Road • Phone: 93453 00470 • © {new Date().getFullYear()} Nandara
         </p>
       </footer>
     </div>

@@ -128,7 +128,7 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
             </div>
             <div>
               <p className="text-xs font-bold uppercase tracking-wider text-white">Update Available</p>
-              <p className="text-[11px] text-white/80">A new version of Take250 POS is ready.</p>
+              <p className="text-[11px] text-white/80">A new version of Nandara POS is ready.</p>
             </div>
           </div>
           <button
@@ -146,7 +146,7 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
           <button
             onClick={handleInstallClick}
             className="flex items-center gap-2 bg-black hover:bg-neutral-900 text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow-lg border border-[#D4AF37]/40 transition-all hover:scale-105 active:scale-95 cursor-pointer"
-            title="Install Take250 App"
+            title="Install Nandara App"
           >
             <Download className="w-4 h-4 text-[#D4AF37]" />
             <span className="text-white">Install App</span>
@@ -160,10 +160,10 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-neutral-900 p-1 border border-[#D4AF37]/30 shrink-0">
-                <img src="/icon-192.png" alt="Take250" className="w-full h-full object-contain" />
+                <img src="/icon-192.png" alt="Nandara" className="w-full h-full object-contain" />
               </div>
               <div className="text-xs">
-                <p className="font-bold text-[#D4AF37]">Install Take250 POS</p>
+                <p className="font-bold text-[#D4AF37]">Install Nandara POS</p>
                 <p className="text-white/80 mt-0.5 leading-relaxed">
                   Tap the <Share className="w-3.5 h-3.5 inline-block text-[#D4AF37] mx-1 -mt-0.5" /> Share button below and select <span className="font-semibold text-white">"Add to Home Screen"</span> for the best full-screen experience.
                 </p>

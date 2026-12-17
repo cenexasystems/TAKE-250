@@ -1,7 +1,7 @@
 {
-  "name": "Take 250 Shirt Shop",
-  "short_name": "Take 250",
-  "description": "Take 250 Shirt Shop POS Billing Panel, Store Directory, and Digital Invoices",
+  "name": "Nandara - Fashion for Everyone",
+  "short_name": "Nandara",
+  "description": "Nandara fashion store, POS billing, and digital invoices",
   "id": "/",
   "start_url": "/",
   "scope": "/",

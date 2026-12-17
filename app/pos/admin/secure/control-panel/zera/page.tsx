@@ -714,7 +714,7 @@ export default function POSBilling() {
     const checkEmoji = String.fromCodePoint(0x2705);
     const moneyEmoji = String.fromCodePoint(0x1F4B0);
     const receiptEmoji = String.fromCodePoint(0x1F4E6);
-    let message = `${shopEmoji} *Take250shop dress & footwear* ${shopEmoji}\n*Proprietor:* M.Ramkumar\n*take250shop, Thanjavur main road, Karanthai, Pincode: 613002*\n*Contact:* 8883173358 / 7339344149\n*Email:* take250shop@gmail.com\n\n`;
+    let message = `${shopEmoji} *Nandara - Fashion for Everyone* ${shopEmoji}\n*No: 64/4, Pallavaram Main Road, Kundrathur, Chennai - 600069*\n*Contact:* 93453 00470\n\n`;
     message += `${checkEmoji} Here are your invoice details!\n\n`;
     message += `Subtotal: ₹${localSubtotal.toFixed(2)}\n`;
     if (localCalculatedDiscount > 0) message += `Discount Applied: -₹${localCalculatedDiscount.toFixed(2)}\n`;
@@ -998,7 +998,7 @@ export default function POSBilling() {
     const checkEmoji = String.fromCodePoint(0x2705);
     const moneyEmoji = String.fromCodePoint(0x1F4B0);
     const receiptEmoji = String.fromCodePoint(0x1F4E6);
-    let message = `${shopEmoji} *Take250shop dress & footwear* ${shopEmoji}\n*Proprietor:* M.Ramkumar\n*take250shop, Thanjavur main road, Karanthai, Pincode: 613002*\n*Contact:* 8883173358 / 7339344149\n*Email:* take250shop@gmail.com\n\n`;
+    let message = `${shopEmoji} *Nandara - Fashion for Everyone* ${shopEmoji}\n*No: 64/4, Pallavaram Main Road, Kundrathur, Chennai - 600069*\n*Contact:* 93453 00470\n\n`;
     message += `${checkEmoji} Here are your invoice details!\n\n`;
     
     message += `*Subtotal:* ₹${order.subtotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
@@ -1371,10 +1371,10 @@ export default function POSBilling() {
 
           {/* Title */}
           <h1 className="text-2xl sm:text-3xl font-black text-black tracking-tight leading-tight uppercase mb-1">
-            Take 250 <span className="text-[#8C6D23]">Shirt Shop</span>
+            Nandara
           </h1>
           <p className="text-[#8C6D23] text-xs font-black uppercase tracking-[0.2em] mb-8">
-            Style That Fits You • POS Terminal
+            Fashion for Everyone • POS Terminal
           </p>
 
           {/* Form */}
@@ -1434,7 +1434,7 @@ export default function POSBilling() {
         
         {/* Footnote */}
         <div className="mt-6 text-[#1C1917]/30 text-[9px] font-bold tracking-widest uppercase">
-          Take 250 Shirt Shop Management Terminal v2.1 • Coimbatore
+          Nandara Management Terminal v2.1 • Kundrathur, Chennai
         </div>
       </div>
     );
@@ -4509,7 +4509,7 @@ export default function POSBilling() {
         {/* Classy Footer */}
         <footer className="mt-auto pt-10 pb-2 border-t border-black/10 flex flex-col md:flex-row justify-between items-center text-[10px] text-[#000000] font-semibold uppercase tracking-wider gap-4">
           <div className="text-[#000000]">
-            © 2026 All Rights Reserved. Take 250 Shirt Shop.
+            © 2026 All Rights Reserved. Nandara.
           </div>
           <div>
             Powered By{" "}

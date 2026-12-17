@@ -52,7 +52,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           setError(true);
         } else {
           setOrder(res.data);
-          document.title = `Invoice #${res.data.id} - Take 250 Shirt Shop`;
+          document.title = `Invoice #${res.data.id} - Nandara`;
         }
       } catch (err) {
         console.error("Error fetching invoice:", err);
@@ -84,7 +84,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           <div className="w-14 h-14 bg-black border-2 border-[#D4AF37] rounded-full flex items-center justify-center shadow-[0_0_20px_rgba(212,175,55,0.3)]">
             <ShoppingBag className="w-6 h-6 text-[#D4AF37]" />
           </div>
-          <p className="text-[#D4AF37] font-bold tracking-widest uppercase text-xs">Generating Take 250 Bill...</p>
+          <p className="text-[#D4AF37] font-bold tracking-widest uppercase text-xs">Generating Nandara Bill...</p>
         </div>
       </div>
     );
@@ -120,7 +120,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   const handleWhatsAppShare = () => {
     const domain = window.location.origin;
     const invoiceUrl = `${domain}/invoice/${order.id}`;
-    let message = `✨ *Take250shop dress & footwear* ✨\n*Proprietor:* M.Ramkumar\n*take250shop, Thanjavur main road, Karanthai, Pincode: 613002*\n*Contact:* 8883173358 / 7339344149\n*Email:* take250shop@gmail.com\n\n`;
+    let message = `✨ *Nandara - Fashion for Everyone* ✨\n*No: 64/4, Pallavaram Main Road, Kundrathur, Chennai - 600069*\n*Contact:* 93453 00470\n\n`;
     message += `✅ Here are your invoice details!\n\n`;
     message += `*Invoice #:* ${order.id}\n`;
     const paymentText = order.payment_method === "split"
@@ -225,27 +225,19 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         <div className="text-center flex flex-col items-center">
           <img
             src="/logo.png"
-            alt="Take 250 Logo"
+            alt="Nandara logo"
             className="w-16 h-16 sm:w-20 sm:h-20 object-contain mb-1.5"
           />
           <h1 className="text-sm sm:text-base font-bold uppercase tracking-tight text-black">
-            Take250shop dress & footwear
+            Nandara - Fashion for Everyone
           </h1>
           <p className="text-[11px] font-semibold uppercase tracking-wider text-black">
-            M.Ramkumar
-          </p>
-          <p className="text-[10px] leading-tight text-neutral-800 max-w-[320px] mx-auto mt-0.5">
-            take250shop,
+            No: 64/4, Pallavaram Main Road,
             <br />
-            Thanjavur main road, Karanthai,
-            <br />
-            Pincode: 613002
+            Kundrathur, Chennai - 600069
           </p>
           <p className="text-[10px] font-medium text-black mt-0.5">
-            Ph: 8883173358 / 7339344149
-          </p>
-          <p className="text-[10px] text-neutral-800">
-            Email: take250shop@gmail.com
+            Ph: 93453 00470
           </p>
         </div>
 
@@ -411,7 +403,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         <div className="text-center text-[10px] space-y-0.5 text-neutral-800 pt-1">
           <p className="font-bold">Thank you for visiting!</p>
           <p>Visit again</p>
-          <p className="text-[9px] text-neutral-600 mt-1">@take.250shop • Style That Fits You</p>
+          <p className="text-[9px] text-neutral-600 mt-1">Fashion for Everyone</p>
         </div>
 
       </div>
