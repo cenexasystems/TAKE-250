@@ -25,10 +25,21 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   useEffect(() => {
     if (!order) return;
     document.title = "Receipt " + order.id + " - Nandara";
-    if (new URLSearchParams(window.location.search).get("print") !== "true") return;
+    const query = new URLSearchParams(window.location.search);
+    if (query.get("embedded") === "1" && window.parent !== window) {
+      window.parent.postMessage({ type: "nandara:receipt-ready" }, window.location.origin);
+      return;
+    }
+    if (query.get("print") !== "true") return;
     const timer = window.setTimeout(() => window.print(), 250);
     return () => window.clearTimeout(timer);
   }, [order]);
+
+  useEffect(() => {
+    if (!loading && !order && new URLSearchParams(window.location.search).get("embedded") === "1" && window.parent !== window) {
+      window.parent.postMessage({ type: "nandara:receipt-unavailable" }, window.location.origin);
+    }
+  }, [loading, order]);
 
   if (loading) return <p className="p-4">Loading receipt...</p>;
   if (!order) return <p className="p-4">Receipt unavailable.</p>;

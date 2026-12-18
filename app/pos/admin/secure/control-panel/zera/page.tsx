@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { printThermalReceipt } from "@/lib/print-thermal-receipt";
 import {
   User,
   Receipt,
@@ -336,7 +337,7 @@ export default function POSBilling() {
   };
 
   const openThermalReceipt = (id: string) => {
-    window.open(`/receipt/${encodeURIComponent(id)}?print=true`, "_blank");
+    printThermalReceipt(id);
   };
 
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
