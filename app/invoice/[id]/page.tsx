@@ -31,6 +31,8 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [isEmbedded, setIsEmbedded] = useState(false);
+  const [printFormat, setPrintFormat] = useState<"receipt" | "invoice">("receipt");
 
   const handleCopyLink = () => {
     if (typeof window !== "undefined") {
@@ -40,8 +42,9 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
     }
   };
 
-  const handlePrint = () => {
-    window.print();
+  const handlePrint = (format: "receipt" | "invoice") => {
+    setPrintFormat(format);
+    window.setTimeout(() => window.print(), 100);
   };
 
   useEffect(() => {
@@ -66,9 +69,32 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   }, [id]);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setIsEmbedded(params.get("embed") === "1" || window.self !== window.top);
+
+    const handlePrintMessage = (event: MessageEvent) => {
+      if (
+        event.origin !== window.location.origin ||
+        event.source !== window.parent ||
+        event.data?.type !== "nandara:print-invoice" ||
+        (event.data?.format !== "receipt" && event.data?.format !== "invoice")
+      ) {
+        return;
+      }
+
+      setPrintFormat(event.data.format);
+      window.setTimeout(() => window.print(), 100);
+    };
+
+    window.addEventListener("message", handlePrintMessage);
+    return () => window.removeEventListener("message", handlePrintMessage);
+  }, []);
+
+  useEffect(() => {
     if (order && typeof window !== "undefined") {
       const searchParams = new URLSearchParams(window.location.search);
       if (searchParams.get("print") === "true" || window.location.hash === "#print") {
+        setPrintFormat(searchParams.get("format") === "invoice" ? "invoice" : "receipt");
         const timer = setTimeout(() => {
           window.print();
         }, 400);
@@ -139,37 +165,87 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   };
 
   return (
-    <div className="min-h-screen bg-[#111111] text-black font-mono py-4 sm:py-8 px-2 sm:px-4 flex flex-col items-center print:bg-white print:p-0 print:m-0">
+    <div className={`invoice-print-root print-mode-${printFormat} ${isEmbedded ? "min-h-full bg-white py-4 px-3" : "min-h-screen bg-[#111111] py-4 sm:py-8 px-2 sm:px-4"} text-black font-mono flex flex-col items-center print:bg-white print:p-0 print:m-0`}>
       <style>{`
         @media print {
-          @page {
+          @page receiptPage {
+            size: 80mm auto;
             margin: 2mm;
-            size: auto;
+          }
+          @page invoicePage {
+            size: A4 portrait;
+            margin: 12mm;
           }
           html, body {
             background-color: #ffffff !important;
             color: #000000 !important;
             padding: 0 !important;
             margin: 0 !important;
+            min-height: 0 !important;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
           }
           .print-hide {
             display: none !important;
           }
-          .thermal-bill {
+          .invoice-print-root {
+            display: block !important;
             width: 100% !important;
-            max-width: 80mm !important;
+            min-height: 0 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            background: #ffffff !important;
+          }
+          .invoice-document {
+            page: receiptPage;
+            box-sizing: border-box !important;
+            width: 76mm !important;
+            max-width: 76mm !important;
             margin: 0 auto !important;
             padding: 2mm !important;
+            background: #ffffff !important;
             box-shadow: none !important;
             border: none !important;
+          }
+          .print-mode-invoice .invoice-document {
+            page: invoicePage;
+            width: 100% !important;
+            max-width: none !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            font-family: Arial, Helvetica, sans-serif !important;
+            font-size: 10pt !important;
+            line-height: 1.4 !important;
+          }
+          .print-mode-invoice .invoice-document h1 {
+            font-size: 18pt !important;
+            letter-spacing: 0.02em !important;
+          }
+          .print-mode-invoice .invoice-divider {
+            border-style: solid !important;
+            border-color: #d1d5db !important;
+          }
+          .print-mode-invoice .invoice-table-header {
+            border-bottom: 1px solid #111827;
+            padding-bottom: 3mm !important;
+            margin-bottom: 3mm;
+            font-size: 9pt !important;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+          }
+          .print-mode-invoice .invoice-item {
+            break-inside: avoid;
+            padding-bottom: 2mm;
+            border-bottom: 1px solid #e5e7eb;
+          }
+          .print-mode-invoice .invoice-summary {
+            break-inside: avoid;
           }
         }
       `}</style>
 
-      {/* Top Action Bar (Hidden on print) */}
-      <div className="print-hide w-full max-w-[420px] flex flex-wrap justify-between items-center mb-4 gap-2">
+      {/* Standalone actions; POS embeds its own print controls around the invoice only. */}
+      {!isEmbedded && <div className="print-hide w-full max-w-[840px] flex flex-wrap justify-between items-center mb-4 gap-2">
         <Link
           href="/pos/admin/secure/control-panel/zera"
           className="flex items-center gap-1.5 bg-[#1F1F1F] hover:bg-[#2A2A2A] text-neutral-300 hover:text-white font-bold text-xs uppercase tracking-wider px-3 py-2 rounded-lg border border-neutral-800 transition-colors"
@@ -178,7 +254,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           <span>POS</span>
         </Link>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <button
             onClick={handleCopyLink}
             title="Copy invoice link"
@@ -209,17 +285,25 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           </button>
 
           <button
-            onClick={handlePrint}
+            onClick={() => handlePrint("receipt")}
             className="flex items-center gap-1.5 bg-[#D4AF37] hover:bg-[#F3E5AB] text-black font-extrabold text-xs uppercase tracking-wider px-3.5 py-2 rounded-lg transition-colors cursor-pointer shadow-sm"
           >
             <Printer className="w-3.5 h-3.5" />
-            <span>Print Bill</span>
+            <span>Print Receipt</span>
+          </button>
+          <button
+            onClick={() => handlePrint("invoice")}
+            title="Choose Save as PDF in the print dialog"
+            className="flex items-center gap-1.5 bg-white hover:bg-neutral-200 text-black font-extrabold text-xs uppercase tracking-wider px-3.5 py-2 rounded-lg transition-colors cursor-pointer shadow-sm"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>PDF Invoice</span>
           </button>
         </div>
-      </div>
+      </div>}
 
       {/* Thermal Receipt Bill Card */}
-      <div className="thermal-bill w-full max-w-[420px] bg-white text-black p-5 sm:p-7 rounded-sm shadow-xl border border-neutral-300 print:shadow-none print:border-none print:p-0 print:max-w-[80mm]">
+      <div className="invoice-document thermal-bill w-full max-w-[420px] bg-white text-black p-5 sm:p-7 rounded-sm shadow-xl border border-neutral-300 print:shadow-none print:border-none print:p-0 print:max-w-[80mm]">
         
         {/* Header & Logo */}
         <div className="text-center flex flex-col items-center">
@@ -242,7 +326,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         </div>
 
         {/* Dashed Separator */}
-        <div className="border-b border-dashed border-black/80 my-2" />
+        <div className="invoice-divider border-b border-dashed border-black/80 my-2" />
 
         {/* Invoice Info */}
         <div className="text-[11px] leading-relaxed">
@@ -266,24 +350,24 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         </div>
 
         {/* Dashed Separator */}
-        <div className="border-b border-dashed border-black/80 my-2" />
+        <div className="invoice-divider border-b border-dashed border-black/80 my-2" />
 
         {/* Items Table Header */}
-        <div className="flex justify-between text-[11px] font-bold pb-0.5">
+          <div className="invoice-table-header flex justify-between text-[11px] font-bold pb-0.5">
           <span className="flex-1 text-left">Item</span>
           <span className="w-12 text-center">Qty</span>
           <span className="w-20 text-right">Total</span>
         </div>
 
         {/* Dashed Separator */}
-        <div className="border-b border-dashed border-black/80 mb-2" />
+        <div className="invoice-divider border-b border-dashed border-black/80 mb-2" />
 
         {/* Items Rows */}
-        <div className="space-y-1.5 text-[11px]">
+        <div className="invoice-items space-y-1.5 text-[11px]">
           {normalItems.map((item: any, idx: number) => {
             const itemTotal = item.snapshot_price * item.quantity;
             return (
-              <div key={idx}>
+              <div key={idx} className="invoice-item">
                 <div className="flex justify-between items-baseline gap-2">
                   <span className="uppercase flex-1 text-left break-words">
                     {item.snapshot_name}
@@ -305,10 +389,10 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         </div>
 
         {/* Dashed Separator */}
-        <div className="border-b border-dashed border-black/80 my-2" />
+        <div className="invoice-divider border-b border-dashed border-black/80 my-2" />
 
         {/* Calculations / Breakdown */}
-        <div className="text-[11px] space-y-1">
+        <div className="invoice-summary text-[11px] space-y-1">
           {(hasDiscount || hasDelivery || hasGst) && (
             <div className="flex justify-between">
               <span>Subtotal</span>
@@ -338,7 +422,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           )}
 
           {(hasDiscount || hasDelivery || hasGst) && (
-            <div className="border-b border-dashed border-black/60 my-1" />
+            <div className="invoice-divider border-b border-dashed border-black/60 my-1" />
           )}
 
           <div className="flex justify-between text-xs font-bold pt-0.5">
@@ -346,7 +430,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
             <span>₹{order.grand_total.toFixed(2)}</span>
           </div>
 
-          <div className="border-b border-dashed border-black/40 my-1" />
+          <div className="invoice-divider border-b border-dashed border-black/40 my-1" />
 
           {/* Payment Method Breakdown */}
           <div className="flex justify-between text-[10px] font-semibold text-black">
@@ -397,7 +481,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         </div>
 
         {/* Dashed Separator */}
-        <div className="border-b border-dashed border-black/80 my-2.5" />
+        <div className="invoice-divider border-b border-dashed border-black/80 my-2.5" />
 
         {/* Receipt Footer */}
         <div className="text-center text-[10px] space-y-0.5 text-neutral-800 pt-1">

@@ -322,10 +322,18 @@ export default function POSBilling() {
   const [applyGST, setApplyGST] = useState<boolean>(false);
   const [gstPercentage, setGstPercentage] = useState<number>(18);
   const [activeInvoiceId, setActiveInvoiceId] = useState<string | null>(null);
+  const invoiceFrameRef = useRef<HTMLIFrameElement>(null);
   const [showBillGenerated, setShowBillGenerated] = useState(false);
   const [lastCompletedOrder, setLastCompletedOrder] = useState<CompletedOrder | null>(null);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const isSubmittingOrderRef = useRef(false);
+
+  const requestInvoicePrint = (format: "receipt" | "invoice") => {
+    invoiceFrameRef.current?.contentWindow?.postMessage(
+      { type: "nandara:print-invoice", format },
+      window.location.origin,
+    );
+  };
 
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -4483,21 +4491,40 @@ export default function POSBilling() {
         {activeInvoiceId && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[200] flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-200">
             <div className="bg-[#FAF8F5] rounded-2xl shadow-2xl w-full max-w-4xl h-[90vh] sm:h-[85vh] flex flex-col overflow-hidden transform scale-100 animate-in zoom-in-95 duration-200">
-              <div className="px-4 py-3 flex justify-between items-center bg-white border-b border-black/10 shrink-0">
+              <div className="px-4 py-3 flex flex-wrap justify-between items-center gap-3 bg-white border-b border-black/10 shrink-0">
                 <h3 className="font-bold text-sm uppercase tracking-wider flex items-center gap-2 text-[#000000]">
                   <Printer className="w-4 h-4 text-[#8C6D23]" />
                   Invoice #{activeInvoiceId}
                 </h3>
-                <button
-                  onClick={() => setActiveInvoiceId(null)}
-                  className="w-8 h-8 flex items-center justify-center bg-black hover:bg-black/80 text-white rounded-md transition-colors cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    onClick={() => requestInvoicePrint("receipt")}
+                    className="flex items-center gap-1.5 px-3 py-2 bg-[#D4AF37] hover:bg-[#E7C85A] text-black rounded-lg text-[10px] font-extrabold uppercase tracking-wider cursor-pointer"
+                  >
+                    <Printer className="w-3.5 h-3.5" />
+                    Print Receipt
+                  </button>
+                  <button
+                    onClick={() => requestInvoicePrint("invoice")}
+                    title="Choose Save as PDF in the print dialog"
+                    className="flex items-center gap-1.5 px-3 py-2 bg-black hover:bg-neutral-800 text-white rounded-lg text-[10px] font-extrabold uppercase tracking-wider cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    PDF Invoice
+                  </button>
+                  <button
+                    onClick={() => setActiveInvoiceId(null)}
+                    aria-label="Close invoice"
+                    className="w-8 h-8 flex items-center justify-center bg-black hover:bg-black/80 text-white rounded-md transition-colors cursor-pointer"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
               </div>
               <div className="flex-1 w-full bg-gray-50 overflow-hidden relative">
-                <iframe 
-                  src={`/invoice/${activeInvoiceId}`} 
+                <iframe
+                  ref={invoiceFrameRef}
+                  src={`/invoice/${activeInvoiceId}?embed=1`}
                   className="w-full h-full border-none absolute inset-0"
                   title={`Invoice ${activeInvoiceId}`}
                 />

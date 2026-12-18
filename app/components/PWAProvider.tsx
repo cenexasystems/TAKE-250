@@ -121,7 +121,7 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
 
       {/* Floating Update Notification */}
       {updateAvailable && (
-        <div className="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 z-50 max-w-sm bg-black text-white p-4 rounded-2xl shadow-2xl border border-[#D4AF37]/40 flex items-center justify-between gap-3 animate-bounce">
+        <div className="print-hide fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 z-50 max-w-sm bg-black text-white p-4 rounded-2xl shadow-2xl border border-[#D4AF37]/40 flex items-center justify-between gap-3 animate-bounce">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-[#D4AF37]/20 border border-[#D4AF37]/30 rounded-xl">
               <RefreshCw className="w-5 h-5 text-[#D4AF37]" />
@@ -142,7 +142,7 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
 
       {/* Install App Prompt Button (Android / Desktop) */}
       {installPrompt && !isStandalone && (
-        <div className="fixed top-4 right-4 z-50">
+        <div className="print-hide fixed top-4 right-4 z-50">
           <button
             onClick={handleInstallClick}
             className="flex items-center gap-2 bg-black hover:bg-neutral-900 text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow-lg border border-[#D4AF37]/40 transition-all hover:scale-105 active:scale-95 cursor-pointer"
@@ -156,7 +156,7 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
 
       {/* iOS Safari "Add to Home Screen" Hint Banner */}
       {showIOSHint && !isStandalone && isIOS && (
-        <div className="fixed bottom-4 left-4 right-4 z-50 max-w-md mx-auto bg-black text-white border border-[#D4AF37]/30 shadow-2xl rounded-2xl p-4 animate-slide-up">
+        <div className="print-hide fixed bottom-4 left-4 right-4 z-50 max-w-md mx-auto bg-black text-white border border-[#D4AF37]/30 shadow-2xl rounded-2xl p-4 animate-slide-up">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-xl bg-neutral-900 p-1 border border-[#D4AF37]/30 shrink-0">
