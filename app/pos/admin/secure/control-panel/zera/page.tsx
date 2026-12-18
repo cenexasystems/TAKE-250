@@ -335,6 +335,10 @@ export default function POSBilling() {
     );
   };
 
+  const openThermalReceipt = (id: string) => {
+    window.open(`/receipt/${encodeURIComponent(id)}?print=true`, "_blank");
+  };
+
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -2841,16 +2845,12 @@ export default function POSBilling() {
               <div className="px-5 mb-4 flex gap-3">
                 <button
                   onClick={() => {
-                    const printUrl = `/invoice/${lastCompletedOrder!.id}?print=true`;
-                    const printWindow = window.open(printUrl, '_blank');
-                    if (printWindow) {
-                      printWindow.focus();
-                    }
+                    openThermalReceipt(lastCompletedOrder!.id);
                   }}
                   className="flex-1 flex items-center justify-center gap-2 py-2.5 border-2 border-black/20 bg-white text-[#000000] hover:border-[#8C6D23] hover:text-[#8C6D23] rounded-xl text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer"
                 >
                   <Printer className="w-3.5 h-3.5 text-[#8C6D23]" />
-                  Print Bill
+                  Print Receipt
                 </button>
                 <button
                   onClick={() => {
@@ -4505,11 +4505,11 @@ export default function POSBilling() {
                 </h3>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
-                    onClick={() => requestInvoiceAction("print")}
+                    onClick={() => openThermalReceipt(activeInvoiceId)}
                     className="flex items-center gap-1.5 px-3 py-2 bg-[#D4AF37] hover:bg-[#E7C85A] text-black rounded-lg text-[10px] font-extrabold uppercase tracking-wider cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" />
-                    Print Invoice
+                    Print Receipt
                   </button>
                   <button
                     onClick={() => requestInvoiceAction("download")}

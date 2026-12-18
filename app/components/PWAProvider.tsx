@@ -117,7 +117,7 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
     localStorage.setItem("take250_ios_hint_dismissed", "true");
   };
 
-  if (pathname?.startsWith("/invoice/")) {
+  if (pathname?.startsWith("/invoice/") || pathname?.startsWith("/receipt/")) {
     return <>{children}</>;
   }
 
