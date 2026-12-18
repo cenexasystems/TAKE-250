@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Download, RefreshCw, Share, X } from "lucide-react";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -13,6 +14,7 @@ interface BeforeInstallPromptEvent extends Event {
 }
 
 export default function PWAProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isIOS, setIsIOS] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
@@ -114,6 +116,10 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
     setShowIOSHint(false);
     localStorage.setItem("take250_ios_hint_dismissed", "true");
   };
+
+  if (pathname?.startsWith("/invoice/")) {
+    return <>{children}</>;
+  }
 
   return (
     <>
