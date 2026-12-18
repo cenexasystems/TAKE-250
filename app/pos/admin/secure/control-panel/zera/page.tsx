@@ -4517,7 +4517,7 @@ export default function POSBilling() {
                     className="flex items-center gap-1.5 px-3 py-2 bg-black hover:bg-neutral-800 text-white rounded-lg text-[10px] font-extrabold uppercase tracking-wider cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
-                    PDF Invoice
+                    Download PDF
                   </button>
                   <button
                     onClick={() => setActiveInvoiceId(null)}
