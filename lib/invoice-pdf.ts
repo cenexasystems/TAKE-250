@@ -1,7 +1,8 @@
 import type { Content, TableCell, TDocumentDefinitions } from "pdfmake/interfaces";
 import { invoiceDate, invoiceDetails, money, paymentLabel, type InvoiceOrder } from "./invoice-format";
 
-const accent = "#e76b19";
+const accent = "#8c6d23";
+const gold = "#d4af37";
 const muted = "#626d78";
 const line = "#d9dde1";
 
@@ -96,7 +97,7 @@ export async function downloadInvoicePdf(order: InvoiceOrder) {
         table: {
           widths: ["*"],
           body: [[{
-            fillColor: "#faede4",
+            fillColor: "#faf8f5",
             border: [false, false, false, false],
             stack: [
               { text: "BILL TO", color: muted, bold: true, fontSize: 9, margin: [0, 0, 0, 5] },
@@ -123,7 +124,7 @@ export async function downloadInvoicePdf(order: InvoiceOrder) {
               ...(discount > 0 ? [summaryRow("Discount", "-" + money(discount))] : []),
               summaryRow("Delivery", delivery ? money(delivery) : "FREE"),
               ...(tax > 0 ? [summaryRow(taxLabel, money(tax))] : []),
-              { canvas: [{ type: "line", x1: 0, y1: 0, x2: 210, y2: 0, lineWidth: 2, lineColor: accent }], margin: [0, 6, 0, 7] },
+              { canvas: [{ type: "line", x1: 0, y1: 0, x2: 210, y2: 0, lineWidth: 2, lineColor: gold }], margin: [0, 6, 0, 7] },
               {
                 columns: [
                   { text: "TOTAL", bold: true, color: accent, fontSize: 16 },

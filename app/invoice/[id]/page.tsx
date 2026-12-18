@@ -129,7 +129,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         }
         .nandara-invoice-brand h1 {
           margin: 0 0 5px;
-          color: #e76b19;
+          color: #8c6d23;
           font-size: 23px;
           line-height: 1.2;
           font-weight: 700;
@@ -146,7 +146,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         .nandara-invoice-billto {
           padding: 20px 22px;
           border-radius: 9px;
-          background: #faede4;
+          background: #faf8f5;
           margin: 0 0 30px;
         }
         .nandara-invoice-label {
@@ -169,7 +169,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         }
         .nandara-invoice-table th {
           padding: 12px 10px;
-          background: #e76b19;
+          background: #8c6d23;
           color: #fff;
           text-align: left;
           font-size: 11px;
@@ -201,10 +201,10 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           display: flex;
           justify-content: space-between;
           gap: 16px;
-          border-top: 3px solid #e76b19;
+          border-top: 3px solid #d4af37;
           margin-top: 9px;
           padding-top: 12px;
-          color: #e76b19;
+          color: #8c6d23;
           font-size: 21px;
           font-weight: 700;
         }
@@ -212,7 +212,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           margin-top: auto;
           padding-top: 40px;
           text-align: center;
-          color: #e76b19;
+          color: #8c6d23;
           font-size: 12px;
           font-weight: 700;
         }
