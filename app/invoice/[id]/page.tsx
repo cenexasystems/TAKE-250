@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import { Copy, Download } from "lucide-react";
 import { fetchOrderByIdAction } from "@/app/pos/actions";
 import { invoiceDate, invoiceDetails, money, paymentLabel, type InvoiceOrder } from "@/lib/invoice-format";
 
@@ -8,6 +9,37 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   const { id } = use(params);
   const [order, setOrder] = useState<InvoiceOrder | null>(null);
   const [loading, setLoading] = useState(true);
+  const [embedded, setEmbedded] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const [downloading, setDownloading] = useState(false);
+
+  useEffect(() => {
+    setEmbedded(window.self !== window.top);
+  }, []);
+
+  const copyLink = async () => {
+    const link = window.location.origin + window.location.pathname;
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      window.prompt("Copy invoice link", link);
+    }
+  };
+
+  const downloadPdf = async () => {
+    if (!order || downloading) return;
+    setDownloading(true);
+    try {
+      const { downloadInvoicePdf } = await import("@/lib/invoice-pdf");
+      await downloadInvoicePdf(order);
+    } catch {
+      window.alert("Could not create the PDF. Please try again.");
+    } finally {
+      setDownloading(false);
+    }
+  };
 
   useEffect(() => {
     let active = true;
@@ -85,6 +117,39 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           color: #202a35;
           font-family: Arial, Helvetica, sans-serif;
         }
+        .nandara-invoice-actions {
+          box-sizing: border-box;
+          max-width: 900px;
+          margin: 0 auto 16px;
+          padding: 12px 16px;
+          display: flex;
+          justify-content: flex-end;
+          flex-wrap: wrap;
+          gap: 8px;
+          background: #fff;
+          border: 1px solid #dedede;
+          border-radius: 8px;
+        }
+        .nandara-invoice-actions button {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 7px;
+          padding: 9px 14px;
+          border: 1px solid #d9dde1;
+          border-radius: 6px;
+          background: #fff;
+          color: #202a35;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+        .nandara-invoice-actions .download-pdf {
+          background: #8c6d23;
+          border-color: #8c6d23;
+          color: #fff;
+        }
+        .nandara-invoice-actions button:disabled { opacity: 0.65; cursor: wait; }
         .nandara-invoice-sheet {
           box-sizing: border-box;
           width: 100%;
@@ -269,6 +334,17 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           .nandara-invoice-table tr, .nandara-invoice-summary { break-inside: avoid; }
         }
       `}</style>
+
+      {!embedded && (
+        <nav className="nandara-invoice-actions print-hide" aria-label="Invoice actions">
+          <button type="button" onClick={copyLink}>
+            <Copy size={16} /> {copied ? "Link copied" : "Copy Link"}
+          </button>
+          <button type="button" className="download-pdf" onClick={downloadPdf} disabled={downloading}>
+            <Download size={16} /> {downloading ? "Preparing PDF..." : "Download PDF"}
+          </button>
+        </nav>
+      )}
 
       <article className="nandara-invoice-sheet">
         <div className="nandara-invoice-top">
