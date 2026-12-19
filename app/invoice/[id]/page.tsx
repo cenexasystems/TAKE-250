@@ -4,6 +4,7 @@ import { use, useEffect, useState } from "react";
 import { Copy, Download, Printer } from "lucide-react";
 import { fetchOrderByIdAction } from "@/app/pos/actions";
 import InvoiceDocument from "@/app/components/InvoiceDocument";
+import PrintSettings from "@/app/components/PrintSettings";
 import { printInvoiceDocument } from "@/lib/print-thermal-receipt";
 import type { InvoiceOrder } from "@/lib/invoice-format";
 
@@ -13,6 +14,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   const [loading, setLoading] = useState(true);
   const [embedded, setEmbedded] = useState(false);
   const [printPaper, setPrintPaper] = useState<"A4" | "A5">("A4");
+  const [settingsOpen, setSettingsOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
@@ -91,9 +93,13 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
       {!embedded && <nav className="nd-invoice-actions print-hide" aria-label="Invoice actions">
         <button type="button" onClick={copyLink}><Copy size={15} /> {copied ? "Link copied" : "Copy Link"}</button>
         <button type="button" onClick={downloadPdf} disabled={downloading}><Download size={15} /> {downloading ? "Preparing PDF..." : "Download PDF"}</button>
-        <button type="button" className="nd-action-primary" onClick={() => printInvoiceDocument(id, { type: "sheet", paper: "A4" })}><Printer size={15} /> Print</button>
+        <button type="button" className="nd-action-primary" onClick={() => setSettingsOpen(true)}><Printer size={15} /> Print</button>
       </nav>}
       <InvoiceDocument order={order} />
+      {settingsOpen && <PrintSettings onClose={() => setSettingsOpen(false)} onPrint={(options) => {
+        setSettingsOpen(false);
+        printInvoiceDocument(id, options);
+      }} />}
     </main>
   );
 }

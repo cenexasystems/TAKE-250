@@ -1,6 +1,5 @@
 import { printThermalDocument } from "./print-thermal-document";
-
-type PrintOptions = { type: "thermal" | "sheet"; paper: "58" | "80" | "A4" | "A5" };
+import type { PrintOptions } from "@/app/components/PrintSettings";
 
 export function printInvoiceDocument(id: string, options: PrintOptions) {
   if (options.type === "thermal") {
