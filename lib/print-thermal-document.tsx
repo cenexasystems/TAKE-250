@@ -11,36 +11,48 @@ export function ThermalDocument({ order, width }: { order: InvoiceOrder; width: 
   const { items, taxRows, phone, customer, discount, delivery } = invoiceDetails(order);
   const cashDue = order.payment_method === "split" ? Number(order.cash_amount || 0) : Number(order.grand_total);
   const change = Math.max(0, Number(order.cash_received || 0) - cashDue);
+  const quantity = items.reduce((sum, item) => sum + Number(item.quantity), 0);
+  const date = new Date(order.created_at);
+  const time = Number.isNaN(date.getTime()) ? "" : new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).format(date);
+  const amount = (value: number) => money(value).replace(/^₹\s*/, "");
   return <article className="nd-thermal-document" style={{ width: width + "mm" }}>
     <style>{`
-      .nd-thermal-document { box-sizing:border-box; padding:3mm; background:white; color:black; font:12px/1.4 'Courier New',monospace; overflow-wrap:anywhere; }
-      .nd-thermal-document h1 { margin:0; font-size:20px; font-weight:bold; }
+      .nd-thermal-document { box-sizing:border-box; padding:3mm; background:white; color:#000; font:bold 12px/1.35 'Courier New',monospace; overflow-wrap:anywhere; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+      .nd-thermal-document h1 { margin:0; font-size:18px; font-weight:900; }
       .nd-thermal-center { text-align:center; }
       .nd-thermal-logo { display:block; width:22mm; height:18mm; object-fit:cover; margin:0 auto 4px; filter:grayscale(1) invert(1) contrast(2); }
-      .nd-thermal-rule { border:0; border-top:1px dashed black; margin:7px 0; }
+      .nd-thermal-rule { border:0; border-top:1px dashed #000; margin:5px 0; }
       .nd-thermal-row { display:flex; justify-content:space-between; gap:5px; }
-      .nd-thermal-item { margin:5px 0; break-inside:avoid; }
+      .nd-thermal-columns { display:grid; grid-template-columns:minmax(0,1fr) 12% 23% 25%; gap:2px; align-items:start; }
+      .nd-thermal-columns > :nth-child(n+2) { text-align:right; }
+      .nd-thermal-item { margin:2px 0; break-inside:avoid; }
+      .nd-thermal-total { border-top:3px solid #000; border-bottom:3px solid #000; padding:4px 0; margin:4px 0; font-size:16px; font-weight:900; }
+      ${width === "58" ? ".nd-thermal-document { font-size:10px; } .nd-thermal-total { font-size:14px; }" : ""}
     `}</style>
     <header className="nd-thermal-center"><img src="/logo.png" alt="Nandara logo" className="nd-thermal-logo" /><h1>NANDARA</h1><div>Fashion for Everyone</div><div>No: 64/4, Pallavaram Main Road</div><div>Kundrathur, Chennai - 600069</div><div>Ph: 93453 00470</div></header>
     <hr className="nd-thermal-rule" />
-    <div>Bill: {order.id}</div><div>Date: {invoiceDate(order.created_at)}</div><div>Name: {customer}</div>{phone && <div>Phone: {phone}</div>}
+    <div className="nd-thermal-center" style={{ letterSpacing: 2 }}>INVOICE</div>
     <hr className="nd-thermal-rule" />
-    <div className="nd-thermal-row"><strong>Item / Qty x Rate</strong><strong>Amount</strong></div>
+    <div>Bill No: {order.id}</div>
+    <div className="nd-thermal-row"><span>Date: {invoiceDate(order.created_at).replace(/\//g, "-")}</span><span>{time}</span></div>
+    <div>Name: {customer}{phone ? " · " + phone : ""}</div>
     <hr className="nd-thermal-rule" />
-    {items.map((item, index) => <div className="nd-thermal-item" key={item.id || index}>
-      <div>{item.snapshot_name}</div><div className="nd-thermal-row"><span>{item.quantity} x {money(item.snapshot_price)}</span><span>{money(Number(item.snapshot_price) * Number(item.quantity))}</span></div>
+    <div className="nd-thermal-columns"><span>Item</span><span>Qty</span><span>Rate</span><span>Amount</span></div>
+    <hr className="nd-thermal-rule" />
+    {items.map((item, index) => <div className="nd-thermal-columns nd-thermal-item" key={item.id || index}>
+      <span>{item.snapshot_name}</span><span>{item.quantity}</span><span>{amount(Number(item.snapshot_price))}</span><span>{amount(Number(item.snapshot_price) * Number(item.quantity))}</span>
     </div>)}
     <hr className="nd-thermal-rule" />
-    <div className="nd-thermal-row"><span>Subtotal</span><span>{money(order.subtotal)}</span></div>
+    <div className="nd-thermal-row"><span>Items: {items.length} &nbsp; Qty: {quantity}</span><span>{money(order.subtotal)}</span></div>
     {discount > 0 && <div className="nd-thermal-row"><span>Discount</span><span>-{money(discount)}</span></div>}
     {delivery > 0 && <div className="nd-thermal-row"><span>Delivery</span><span>{money(delivery)}</span></div>}
     {taxRows.map((row, index) => <div className="nd-thermal-row" key={index}><span>{row.label}</span><span>{money(row.amount)}</span></div>)}
-    <hr className="nd-thermal-rule" />
-    <div className="nd-thermal-row" style={{ fontSize: 15, fontWeight: "bold" }}><span>TOTAL</span><span>{money(order.grand_total)}</span></div>
-    <div className="nd-thermal-row"><span>Payment</span><span>{paymentLabel(order.payment_method)}</span></div>
+    <div className="nd-thermal-row nd-thermal-total"><span>TOTAL</span><span>{money(order.grand_total)}</span></div>
+    <div className="nd-thermal-row"><span>Paid Via</span><span>{paymentLabel(order.payment_method)}</span></div>
     {order.payment_method === "split" && <><div className="nd-thermal-row"><span>Cash</span><span>{money(order.cash_amount)}</span></div><div className="nd-thermal-row"><span>GPay</span><span>{money(order.gpay_amount)}</span></div></>}
     {order.payment_method !== "gpay" && Number(order.cash_received || 0) > 0 && <><div className="nd-thermal-row"><span>Cash received</span><span>{money(order.cash_received)}</span></div><div className="nd-thermal-row"><span>Change</span><span>{money(change)}</span></div></>}
-    <hr className="nd-thermal-rule" /><footer className="nd-thermal-center">Thank you for visiting!<br />Visit again</footer>
+    {order.status?.toUpperCase() === "COMPLETED" && <div className="nd-thermal-row"><span>Amount Paid</span><span>{money(order.grand_total)}</span></div>}
+    <hr className="nd-thermal-rule" /><footer className="nd-thermal-center">thank you – come again<br />* * *</footer>
   </article>;
 }
 

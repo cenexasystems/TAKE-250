@@ -60,7 +60,7 @@ export async function downloadInvoicePdf(order: InvoiceOrder) {
           label("Amount in words"), { text: amountInWords(Number(order.grand_total)), italics: true, bold: true, margin: [0, 0, 0, 12] },
           row("Bill Total", money(order.grand_total)), row("Paid Via", paymentLabel(order.payment_method)),
           ...(order.payment_method === "split" ? [row("Cash", money(order.cash_amount)), row("GPay", money(order.gpay_amount))] : []),
-          ...(order.status?.toUpperCase() === "COMPLETED" ? [row("Total Paid", money(order.grand_total)), row("Balance Due", money(0))] : []),
+          ...(order.status?.toUpperCase() === "COMPLETED" ? [row("Total Paid", money(order.grand_total))] : []),
           { text: "Terms & Notes", bold: true, color: muted, margin: [0, 10, 0, 3] },
           { text: "• Thank you for choosing Nandara.\n• Please keep this invoice for your records.", color: muted, fontSize: 9 },
         ] },

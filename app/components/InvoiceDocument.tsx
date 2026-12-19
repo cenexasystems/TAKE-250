@@ -82,10 +82,9 @@ export default function InvoiceDocument({ order }: { order: InvoiceOrder }) {
             <div className="nd-doc-row"><span>Bill Total</span><strong>{money(order.grand_total)}</strong></div>
             <div className="nd-doc-row"><span>Paid Via</span><span>{paymentLabel(order.payment_method)}</span></div>
             {order.payment_method === "split" && <><div className="nd-doc-row"><span>Cash</span><span>{money(order.cash_amount)}</span></div><div className="nd-doc-row"><span>GPay</span><span>{money(order.gpay_amount)}</span></div></>}
-            {order.status?.toUpperCase() === "COMPLETED" && <>
+            {order.status?.toUpperCase() === "COMPLETED" &&
               <div className="nd-doc-row"><span>Total Paid</span><strong>{money(order.grand_total)}</strong></div>
-              <div className="nd-doc-row"><span>Balance Due</span><strong style={{ color: "#078352" }}>{money(0)}</strong></div>
-            </>}
+            }
           </div>
           <div className="nd-doc-notes">
             <strong>Terms &amp; Notes</strong>
