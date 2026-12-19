@@ -1,13 +1,9 @@
-import type { PrintOptions } from "@/app/components/PrintSettings";
 import { printThermalDocument } from "./print-thermal-document";
-import { printSerialThermalReceipt } from "./serial-thermal-receipt";
+
+type PrintOptions = { type: "thermal" | "sheet"; paper: "58" | "80" | "A4" | "A5" };
 
 export function printInvoiceDocument(id: string, options: PrintOptions) {
   if (options.type === "thermal") {
-    if (options.transport === "serial") {
-      void printSerialThermalReceipt(id, options.paper === "58" ? "58" : "80", options.baudRate || 9600);
-      return;
-    }
     void printThermalDocument(id, options.paper === "58" ? "58" : "80");
     return;
   }

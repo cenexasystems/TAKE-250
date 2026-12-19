@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { printInvoiceDocument } from "@/lib/print-thermal-receipt";
-import PrintSettings, { type PrintOptions } from "@/app/components/PrintSettings";
+import ReceiptPreview from "@/app/components/ReceiptPreview";
 import { InstallAppPrompt } from "@/app/components/PWAProvider";
 import { isTaxItemName, roundMoney, taxBreakdown } from "@/lib/invoice-format";
 import {
@@ -4513,10 +4512,7 @@ export default function POSBilling() {
           </div>
         )}
 
-        {printSettingsId && <PrintSettings onClose={() => setPrintSettingsId(null)} onPrint={(options: PrintOptions) => {
-          printInvoiceDocument(printSettingsId, options);
-          setPrintSettingsId(null);
-        }} />}
+        {printSettingsId && <ReceiptPreview id={printSettingsId} onClose={() => setPrintSettingsId(null)} />}
 
         {/* Invoice Modal */}
         {activeInvoiceId && (
@@ -4533,7 +4529,7 @@ export default function POSBilling() {
                     className="flex items-center gap-1.5 px-3 py-2 bg-[#D4AF37] hover:bg-[#E7C85A] text-black rounded-lg text-[10px] font-extrabold uppercase tracking-wider cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" />
-                    Print Invoice
+                    Print Receipt
                   </button>
                   <a href={`/invoice/${encodeURIComponent(activeInvoiceId)}`} target="_blank" rel="noopener noreferrer"
                     className="flex items-center gap-1.5 px-3 py-2 bg-white border border-black/10 text-black rounded-lg text-[10px] font-extrabold uppercase tracking-wider">

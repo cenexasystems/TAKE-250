@@ -7,7 +7,7 @@ import { invoiceDate, invoiceDetails, money, paymentLabel, type InvoiceOrder } f
 
 let printing = false;
 
-function ThermalDocument({ order, width }: { order: InvoiceOrder; width: "58" | "80" }) {
+export function ThermalDocument({ order, width, printing = false }: { order: InvoiceOrder; width: "58" | "80"; printing?: boolean }) {
   const { items, taxRows, phone, customer, discount, delivery } = invoiceDetails(order);
   const cashDue = order.payment_method === "split" ? Number(order.cash_amount || 0) : Number(order.grand_total);
   const change = Math.max(0, Number(order.cash_received || 0) - cashDue);
@@ -16,17 +16,18 @@ function ThermalDocument({ order, width }: { order: InvoiceOrder; width: "58" | 
       .nd-thermal-document { box-sizing:border-box; padding:3mm; background:white; color:black; font:12px/1.4 'Courier New',monospace; overflow-wrap:anywhere; }
       .nd-thermal-document h1 { margin:0; font-size:20px; font-weight:bold; }
       .nd-thermal-center { text-align:center; }
+      .nd-thermal-logo { display:block; width:22mm; height:18mm; object-fit:cover; margin:0 auto 4px; filter:grayscale(1) invert(1) contrast(2); }
       .nd-thermal-rule { border:0; border-top:1px dashed black; margin:7px 0; }
       .nd-thermal-row { display:flex; justify-content:space-between; gap:5px; }
       .nd-thermal-item { margin:5px 0; break-inside:avoid; }
-      @media print {
+      ${printing ? `@media print {
         html,body { display:block !important; width:${width}mm !important; min-width:0 !important; height:auto !important; min-height:0 !important; margin:0 !important; padding:0 !important; background:white !important; }
         body > :not(#nd-thermal-print-root) { display:none !important; }
         #nd-thermal-print-root { display:block !important; position:static !important; width:${width}mm !important; height:auto !important; margin:0 !important; padding:0 !important; }
         .nd-thermal-document { margin:0; }
-      }
+      }` : ""}
     `}</style>
-    <header className="nd-thermal-center"><h1>NANDARA</h1><div>Fashion for Everyone</div><div>No: 64/4, Pallavaram Main Road</div><div>Kundrathur, Chennai - 600069</div><div>Ph: 93453 00470</div></header>
+    <header className="nd-thermal-center"><img src="/logo.png" alt="Nandara logo" className="nd-thermal-logo" /><h1>NANDARA</h1><div>Fashion for Everyone</div><div>No: 64/4, Pallavaram Main Road</div><div>Kundrathur, Chennai - 600069</div><div>Ph: 93453 00470</div></header>
     <hr className="nd-thermal-rule" />
     <div>Bill: {order.id}</div><div>Date: {invoiceDate(order.created_at)}</div><div>Name: {customer}</div>{phone && <div>Phone: {phone}</div>}
     <hr className="nd-thermal-rule" />
@@ -49,7 +50,7 @@ function ThermalDocument({ order, width }: { order: InvoiceOrder; width: "58" | 
   </article>;
 }
 
-export async function printThermalDocument(id: string, width: "58" | "80") {
+export async function printThermalDocument(id: string, width: "58" | "80", previewOrder?: InvoiceOrder) {
   if (printing) return;
   printing = true;
   const container = document.createElement("div");
@@ -68,10 +69,16 @@ export async function printThermalDocument(id: string, width: "58" | "80") {
     printing = false;
   };
   try {
-    const result = await fetchOrderByIdAction(id);
-    if (!result?.success || !result.data) throw new Error("Receipt unavailable");
-    flushSync(() => root.render(<ThermalDocument order={result.data as InvoiceOrder} width={width} />));
+    let order = previewOrder;
+    if (!order) {
+      const result = await fetchOrderByIdAction(id);
+      if (!result?.success || !result.data) throw new Error("Receipt unavailable");
+      order = result.data as InvoiceOrder;
+    }
+    const receiptOrder = order;
+    flushSync(() => root.render(<ThermalDocument order={receiptOrder} width={width} printing />));
     await document.fonts.ready;
+    await Promise.all(Array.from(container.querySelectorAll("img")).map((image) => image.decode().catch(() => {})));
     const height = container.querySelector("article")?.getBoundingClientRect().height;
     if (!height) throw new Error("Receipt layout unavailable");
     const heightMm = Math.ceil(height * 25.4 / 96) + 2;
