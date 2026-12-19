@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { printThermalReceipt } from "@/lib/print-thermal-receipt";
+import { printInvoiceDocument, printThermalReceipt } from "@/lib/print-thermal-receipt";
+import PrintSettings, { type PrintOptions } from "@/app/components/PrintSettings";
 import { InstallAppPrompt } from "@/app/components/PWAProvider";
 import {
   User,
@@ -32,6 +33,7 @@ import {
   Percent,
   Calendar,
   Download,
+  ExternalLink,
   LogOut,
   Eye,
   EyeOff,
@@ -324,18 +326,11 @@ export default function POSBilling() {
   const [applyGST, setApplyGST] = useState<boolean>(false);
   const [gstPercentage, setGstPercentage] = useState<number>(18);
   const [activeInvoiceId, setActiveInvoiceId] = useState<string | null>(null);
-  const invoiceFrameRef = useRef<HTMLIFrameElement>(null);
+  const [printSettingsId, setPrintSettingsId] = useState<string | null>(null);
   const [showBillGenerated, setShowBillGenerated] = useState(false);
   const [lastCompletedOrder, setLastCompletedOrder] = useState<CompletedOrder | null>(null);
   const [isSubmittingOrder, setIsSubmittingOrder] = useState(false);
   const isSubmittingOrderRef = useRef(false);
-
-  const requestInvoiceAction = (action: "print" | "download") => {
-    invoiceFrameRef.current?.contentWindow?.postMessage(
-      { type: "nandara:print-invoice", action },
-      window.location.origin,
-    );
-  };
 
   const openThermalReceipt = (id: string) => {
     printThermalReceipt(id);
@@ -4497,31 +4492,32 @@ export default function POSBilling() {
           </div>
         )}
 
+        {printSettingsId && <PrintSettings onClose={() => setPrintSettingsId(null)} onPrint={(options: PrintOptions) => {
+          printInvoiceDocument(printSettingsId, options);
+          setPrintSettingsId(null);
+        }} />}
+
         {/* Invoice Modal */}
         {activeInvoiceId && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[200] flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-200">
-            <div className="bg-[#FAF8F5] rounded-2xl shadow-2xl w-full max-w-4xl h-[90vh] sm:h-[85vh] flex flex-col overflow-hidden transform scale-100 animate-in zoom-in-95 duration-200">
-              <div className="px-4 py-3 flex flex-wrap justify-between items-center gap-3 bg-white border-b border-black/10 shrink-0">
+            <div className="bg-[#FAF8F5] rounded-2xl shadow-2xl w-full max-w-6xl h-[90vh] sm:h-[85vh] flex flex-col overflow-hidden transform scale-100 animate-in zoom-in-95 duration-200">
+              <div className="px-4 py-3 flex flex-wrap justify-between items-center gap-3 bg-gradient-to-r from-[#FAF8F5] to-[#F5EBCD] border-b border-black/10 shrink-0">
                 <h3 className="font-bold text-sm uppercase tracking-wider flex items-center gap-2 text-[#000000]">
                   <Printer className="w-4 h-4 text-[#8C6D23]" />
-                  Invoice #{activeInvoiceId}
+                  Invoice Preview <span className="text-[#8C6D23]">#{activeInvoiceId}</span>
                 </h3>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
-                    onClick={() => openThermalReceipt(activeInvoiceId)}
+                    onClick={() => setPrintSettingsId(activeInvoiceId)}
                     className="flex items-center gap-1.5 px-3 py-2 bg-[#D4AF37] hover:bg-[#E7C85A] text-black rounded-lg text-[10px] font-extrabold uppercase tracking-wider cursor-pointer"
                   >
                     <Printer className="w-3.5 h-3.5" />
-                    Print Receipt
+                    Print Invoice
                   </button>
-                  <button
-                    onClick={() => requestInvoiceAction("download")}
-                    title="Download PDF invoice"
-                    className="flex items-center gap-1.5 px-3 py-2 bg-black hover:bg-neutral-800 text-white rounded-lg text-[10px] font-extrabold uppercase tracking-wider cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Download PDF
-                  </button>
+                  <a href={`/invoice/${encodeURIComponent(activeInvoiceId)}`} target="_blank" rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 px-3 py-2 bg-white border border-black/10 text-black rounded-lg text-[10px] font-extrabold uppercase tracking-wider">
+                    Full Page <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
                   <button
                     onClick={() => setActiveInvoiceId(null)}
                     aria-label="Close invoice"
@@ -4533,8 +4529,7 @@ export default function POSBilling() {
               </div>
               <div className="flex-1 w-full bg-gray-50 overflow-hidden relative">
                 <iframe
-                  ref={invoiceFrameRef}
-                  src={`/invoice/${activeInvoiceId}`}
+                  src={`/invoice/${encodeURIComponent(activeInvoiceId)}`}
                   className="w-full h-full border-none absolute inset-0"
                   title={`Invoice ${activeInvoiceId}`}
                 />

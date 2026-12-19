@@ -51,6 +51,29 @@ export function paymentLabel(method?: string) {
   return "Cash";
 }
 
+export function amountInWords(value: number) {
+  const small = ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen"];
+  const tens = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+  const words = (n: number): string => {
+    if (n < 20) return small[n];
+    if (n < 100) return tens[Math.floor(n / 10)] + (n % 10 ? " " + small[n % 10] : "");
+    for (const [size, label] of [[10000000, "Crore"], [100000, "Lakh"], [1000, "Thousand"], [100, "Hundred"]] as const) {
+      if (n >= size) return words(Math.floor(n / size)) + " " + label + (n % size ? " " + words(n % size) : "");
+    }
+    return "";
+  };
+  const paiseTotal = Math.round(Math.max(0, Number(value) || 0) * 100);
+  const rupees = Math.floor(paiseTotal / 100);
+  const paise = paiseTotal % 100;
+  return words(rupees) + " Rupees" + (paise ? " and " + words(paise) + " Paise" : "") + " Only";
+}
+
+export function displayInvoiceDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(date);
+}
+
 export function invoiceDetails(order: InvoiceOrder) {
   const items = (order.order_items || []).filter((item) => !item.snapshot_name?.startsWith("GST"));
   const taxItems = (order.order_items || []).filter((item) => item.snapshot_name?.startsWith("GST"));

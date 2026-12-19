@@ -1,6 +1,6 @@
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useEffect, useRef, useState } from "react";
 import { fetchOrderByIdAction } from "@/app/pos/actions";
 import { invoiceDate, invoiceDetails, money, paymentLabel, type InvoiceOrder } from "@/lib/invoice-format";
 
@@ -8,6 +8,13 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   const { id } = use(params);
   const [order, setOrder] = useState<InvoiceOrder | null>(null);
   const [loading, setLoading] = useState(true);
+  const [width, setWidth] = useState<"58" | "80">("80");
+  const [paperHeight, setPaperHeight] = useState(200);
+  const receiptRef = useRef<HTMLElement>(null);
+
+  useEffect(() => {
+    setWidth(new URLSearchParams(window.location.search).get("width") === "58" ? "58" : "80");
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -24,16 +31,22 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
 
   useEffect(() => {
     if (!order) return;
+    const height = receiptRef.current?.getBoundingClientRect().height;
+    if (height) setPaperHeight(Math.ceil(height * 25.4 / 96) + 2);
+  }, [order, width]);
+
+  useEffect(() => {
+    if (!order) return;
     document.title = "Receipt " + order.id + " - Nandara";
     const query = new URLSearchParams(window.location.search);
     if (query.get("embedded") === "1" && window.parent !== window) {
-      window.parent.postMessage({ type: "nandara:receipt-ready" }, window.location.origin);
-      return;
+      const frame = window.requestAnimationFrame(() => window.parent.postMessage({ type: "nandara:receipt-ready" }, window.location.origin));
+      return () => window.cancelAnimationFrame(frame);
     }
     if (query.get("print") !== "true") return;
     const timer = window.setTimeout(() => window.print(), 250);
     return () => window.clearTimeout(timer);
-  }, [order]);
+  }, [order, width, paperHeight]);
 
   useEffect(() => {
     if (!loading && !order && new URLSearchParams(window.location.search).get("embedded") === "1" && window.parent !== window) {
@@ -54,7 +67,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
         .receipt-page { background: #faf8f5; color: #000; min-height: 100vh; padding: 20px 0; font-family: 'Courier New', monospace; }
         .receipt-tools { width: 80mm; max-width: 100%; margin: 0 auto 12px; text-align: right; }
         .receipt-tools button { background: #8c6d23; color: white; border: 0; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
-        .thermal-receipt { box-sizing: border-box; width: 80mm; max-width: 100%; margin: 0 auto; padding: 4mm; background: white; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+        .thermal-receipt { box-sizing: border-box; width: ${width}mm; max-width: 100%; margin: 0 auto; padding: 3mm; background: white; font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
         .thermal-receipt h1 { margin: 0; font-size: 22px; font-weight: bold; }
         .thermal-center { text-align: center; }
         .thermal-rule { border: 0; border-top: 1px dashed #000; margin: 8px 0; }
@@ -62,15 +75,15 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
         .thermal-item { margin: 5px 0; break-inside: avoid; }
         .thermal-total { font-size: 15px; font-weight: bold; }
         @media print {
-          @page { size: auto; margin: 0; }
-          html, body { display: block !important; width: 80mm !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: white !important; }
+          @page { size: ${width}mm ${paperHeight}mm; margin: 0; }
+          html, body { display: block !important; width: ${width}mm !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: white !important; }
           .receipt-page { min-height: 0; padding: 0; background: white; }
           .receipt-tools { display: none !important; }
-          .thermal-receipt { width: 80mm; max-width: none; margin: 0; padding: 3mm 4mm; }
+          .thermal-receipt { width: ${width}mm; max-width: none; margin: 0; padding: 3mm; }
         }
       `}</style>
       <div className="receipt-tools"><button onClick={() => window.print()}>Print Receipt</button></div>
-      <article className="thermal-receipt">
+      <article className="thermal-receipt" ref={receiptRef}>
         <header className="thermal-center">
           <h1>NANDARA</h1>
           <div>Fashion for Everyone</div>
