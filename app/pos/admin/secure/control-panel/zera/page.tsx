@@ -4521,7 +4521,7 @@ export default function POSBilling() {
         {/* Invoice Modal */}
         {activeInvoiceId && (
           <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[200] flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-200">
-            <div className="bg-[#FAF8F5] rounded-2xl shadow-2xl w-full max-w-6xl h-[90vh] sm:h-[85vh] flex flex-col overflow-hidden transform scale-100 animate-in zoom-in-95 duration-200">
+            <div className="bg-[#FAF8F5] rounded-2xl shadow-2xl w-full max-w-[1232px] sm:w-[92vw] lg:w-[66vw] lg:min-w-[800px] h-[90vh] sm:h-[85vh] flex flex-col overflow-hidden transform scale-100 animate-in zoom-in-95 duration-200">
               <div className="px-4 py-3 flex flex-wrap justify-between items-center gap-3 bg-gradient-to-r from-[#FAF8F5] to-[#F5EBCD] border-b border-black/10 shrink-0">
                 <h3 className="font-bold text-sm uppercase tracking-wider flex items-center gap-2 text-[#000000]">
                   <Printer className="w-4 h-4 text-[#8C6D23]" />

@@ -89,6 +89,16 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           .nd-invoice-page { min-height:0; padding:0; background:white; }
         }
       `}</style>
+      {embedded && <style>{`
+        @media screen {
+          .nd-invoice-page { padding:40px 5.3%; }
+          .nd-invoice-page .nd-document { max-width:none; padding:40px; }
+        }
+        @media screen and (max-width:540px) {
+          .nd-invoice-page { padding:12px 8px; }
+          .nd-invoice-page .nd-document { padding:15px 12px; }
+        }
+      `}</style>}
       {printPaper === "A5" && <style>{`@media print { @page { size:A5 portrait; margin:10mm; } }`}</style>}
       {!embedded && <nav className="nd-invoice-actions print-hide" aria-label="Invoice actions">
         <button type="button" onClick={copyLink}><Copy size={15} /> {copied ? "Link copied" : "Copy Link"}</button>
