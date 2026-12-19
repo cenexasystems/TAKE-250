@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import { printThermalReceipt } from "@/lib/print-thermal-receipt";
+import { InstallAppPrompt } from "@/app/components/PWAProvider";
 import {
   User,
   Receipt,
@@ -1361,6 +1362,7 @@ export default function POSBilling() {
   if (!isAuthorized) {
     return (
       <div className="min-h-screen bg-[#FAF8F5] flex flex-col items-center justify-center p-4 relative overflow-hidden font-sans">
+        <InstallAppPrompt />
         {/* Custom luxury grid pattern overlay */}
         <div className="absolute inset-0 bg-[linear-gradient(to_right,#8C6D23/0.015_1px,transparent_1px),linear-gradient(to_bottom,#8C6D23/0.015_1px,transparent_1px)] bg-[size:4rem_4rem]" />
         

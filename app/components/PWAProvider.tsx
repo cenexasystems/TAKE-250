@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { createContext, useContext, useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Download, RefreshCw, Share, X } from "lucide-react";
 
@@ -12,6 +12,13 @@ interface BeforeInstallPromptEvent extends Event {
   }>;
   prompt(): Promise<void>;
 }
+
+const InstallContext = createContext<{
+  canInstall: boolean;
+  showIOSHint: boolean;
+  install: () => void;
+  dismissHint: () => void;
+} | null>(null);
 
 export default function PWAProvider({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -122,7 +129,12 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
   }
 
   return (
-    <>
+    <InstallContext.Provider value={{
+      canInstall: !!installPrompt && !isStandalone,
+      showIOSHint: showIOSHint && !isStandalone && isIOS,
+      install: handleInstallClick,
+      dismissHint: dismissIOSHint,
+    }}>
       {children}
 
       {/* Floating Update Notification */}
@@ -146,11 +158,21 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
         </div>
       )}
 
+    </InstallContext.Provider>
+  );
+}
+
+export function InstallAppPrompt() {
+  const install = useContext(InstallContext);
+  if (!install) return null;
+
+  return (
+    <>
       {/* Install App Prompt Button (Android / Desktop) */}
-      {installPrompt && !isStandalone && (
+      {install.canInstall && (
         <div className="print-hide fixed top-4 right-4 z-50">
           <button
-            onClick={handleInstallClick}
+            onClick={install.install}
             className="flex items-center gap-2 bg-black hover:bg-neutral-900 text-white text-xs font-bold py-2.5 px-4 rounded-xl shadow-lg border border-[#D4AF37]/40 transition-all hover:scale-105 active:scale-95 cursor-pointer"
             title="Install Nandara App"
           >
@@ -161,7 +183,7 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
       )}
 
       {/* iOS Safari "Add to Home Screen" Hint Banner */}
-      {showIOSHint && !isStandalone && isIOS && (
+      {install.showIOSHint && (
         <div className="print-hide fixed bottom-4 left-4 right-4 z-50 max-w-md mx-auto bg-black text-white border border-[#D4AF37]/30 shadow-2xl rounded-2xl p-4 animate-slide-up">
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-start gap-3">
@@ -176,7 +198,7 @@ export default function PWAProvider({ children }: { children: React.ReactNode })
               </div>
             </div>
             <button
-              onClick={dismissIOSHint}
+              onClick={install.dismissHint}
               className="p-1 text-white/50 hover:text-white transition-colors shrink-0 cursor-pointer"
               aria-label="Close"
             >
