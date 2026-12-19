@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { printInvoiceDocument, printThermalReceipt } from "@/lib/print-thermal-receipt";
+import { printInvoiceDocument } from "@/lib/print-thermal-receipt";
 import PrintSettings, { type PrintOptions } from "@/app/components/PrintSettings";
 import { InstallAppPrompt } from "@/app/components/PWAProvider";
 import { isTaxItemName, roundMoney, taxBreakdown } from "@/lib/invoice-format";
@@ -335,7 +335,7 @@ export default function POSBilling() {
   const isSubmittingOrderRef = useRef(false);
 
   const openThermalReceipt = (id: string) => {
-    printThermalReceipt(id);
+    setPrintSettingsId(id);
   };
 
   const [catalog, setCatalog] = useState<CatalogItem[]>([]);

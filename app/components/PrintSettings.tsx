@@ -3,13 +3,24 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Printer, X } from "lucide-react";
+import { chooseSerialPrinter, hasSerialPrinter } from "@/lib/serial-thermal-receipt";
 
-export type PrintOptions = { type: "thermal" | "sheet"; paper: "58" | "80" | "A4" | "A5" };
+export type PrintOptions = { type: "thermal" | "sheet"; paper: "58" | "80" | "A4" | "A5"; transport?: "browser" | "serial"; baudRate?: number };
 
 export default function PrintSettings({ onClose, onPrint }: { onClose: () => void; onPrint: (options: PrintOptions) => void }) {
   const [type, setType] = useState<PrintOptions["type"]>("thermal");
   const [roll, setRoll] = useState<"58" | "80">("80");
   const [sheet, setSheet] = useState<"A4" | "A5">("A4");
+  const [serialAvailable, setSerialAvailable] = useState(false);
+  const [transport, setTransport] = useState<"browser" | "serial">("browser");
+  const [baudRate, setBaudRate] = useState(9600);
+  const [printerSelected, setPrinterSelected] = useState(false);
+  useEffect(() => {
+    const supported = "serial" in navigator && window.isSecureContext;
+    setSerialAvailable(supported);
+    setPrinterSelected(hasSerialPrinter());
+    if (supported) setTransport("serial");
+  }, []);
   useEffect(() => {
     const handleKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
     window.addEventListener("keydown", handleKey);
@@ -45,8 +56,26 @@ export default function PrintSettings({ onClose, onPrint }: { onClose: () => voi
           <div className="nd-print-options" style={{ marginBottom: 0 }}>
             {type === "thermal" ? (["58", "80"] as const).map((size) => <button key={size} type="button" aria-pressed={roll === size} onClick={() => setRoll(size)}>{size} mm</button>) : (["A4", "A5"] as const).map((size) => <button key={size} type="button" aria-pressed={sheet === size} onClick={() => setSheet(size)}>{size}</button>)}
           </div>
+          {type === "thermal" && <div style={{ marginTop: 18 }}>
+            <div className="nd-print-label">Print method</div>
+            <select value={transport} onChange={(event) => setTransport(event.target.value as "browser" | "serial")} style={{ width: "100%", padding: 9, border: "1px solid #ccc", borderRadius: 8 }}>
+              {serialAvailable && <option value="serial">Direct thermal printer (ESC/POS serial)</option>}
+              <option value="browser">Browser print dialog</option>
+            </select>
+            {transport === "serial" && <>
+              <div className="nd-print-label" style={{ marginTop: 12 }}>Serial baud rate</div>
+              <select value={baudRate} onChange={(event) => setBaudRate(Number(event.target.value))} style={{ width: "100%", padding: 9, border: "1px solid #ccc", borderRadius: 8 }}>
+                {[9600, 19200, 38400, 115200].map((rate) => <option key={rate} value={rate}>{rate}</option>)}
+              </select>
+              <button type="button" onClick={() => { void chooseSerialPrinter().then((selected) => { if (selected) setPrinterSelected(true); }); }} style={{ marginTop: 10, border: "1px solid #ccc", borderRadius: 8, padding: "7px 10px", cursor: "pointer" }}>
+                {printerSelected ? "Change printer" : "Choose printer"}
+              </button>
+              <p style={{ fontSize: 12, color: "#555", marginTop: 8 }}>{printerSelected ? "Serial printer selected." : "Select your ESC/POS serial or virtual COM printer when prompted."}</p>
+            </>}
+            {!serialAvailable && <p style={{ fontSize: 12, color: "#555", marginTop: 8 }}>Direct serial printing requires a compatible browser and serial printer.</p>}
+          </div>}
         </div>
-        <footer className="nd-print-foot"><button type="button" onClick={onClose}>Cancel</button><button type="button" className="nd-print-now" onClick={() => onPrint({ type, paper: type === "thermal" ? roll : sheet })}><Printer size={16} /> Print Now</button></footer>
+        <footer className="nd-print-foot"><button type="button" onClick={onClose}>Cancel</button><button type="button" className="nd-print-now" onClick={() => onPrint({ type, paper: type === "thermal" ? roll : sheet, transport, baudRate })}><Printer size={16} /> Print Now</button></footer>
       </section>
     </div>, document.body,
   );
