@@ -1379,8 +1379,8 @@ export default function POSBilling() {
           {/* Logo with Gradient Hover Glow */}
           <div className="relative group mb-6">
             <div className="absolute -inset-1.5 bg-gradient-to-r from-[#D4AF37] to-[#8C6D23] rounded-2xl blur opacity-25 group-hover:opacity-40 transition duration-1000 group-hover:duration-200"></div>
-            <div className="relative w-20 h-20 bg-white rounded-2xl p-3.5 border border-[#D4AF37]/20 shadow-lg flex items-center justify-center">
-              <img src="/icon.png" alt="Logo" className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" />
+            <div className="relative w-20 h-20 bg-[#151522] rounded-2xl border border-[#D4AF37]/40 shadow-lg overflow-hidden flex items-center justify-center">
+              <img src="/icon.png" alt="Nandara logo" className="w-full h-full object-cover scale-110 group-hover:scale-115 transition-transform duration-500" />
             </div>
           </div>
 
@@ -1709,11 +1709,11 @@ export default function POSBilling() {
             {/* Header branding */}
             <div className="p-6 border-b border-white/10 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-[#FFFFFF] rounded-xl flex items-center justify-center shadow-inner overflow-hidden shrink-0">
+                <div className="w-12 h-12 bg-[#151522] border border-[#D4AF37]/50 rounded-xl flex items-center justify-center overflow-hidden shrink-0">
                   <img
                     src="/icon.png"
-                    alt="Logo"
-                    className="w-full h-full object-contain p-1"
+                    alt="Nandara logo"
+                    className="w-full h-full object-cover scale-110"
                   />
                 </div>
                 <div>
