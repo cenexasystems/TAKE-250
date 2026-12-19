@@ -21,10 +21,10 @@ export function ThermalDocument({ order, width, printing = false }: { order: Inv
       .nd-thermal-row { display:flex; justify-content:space-between; gap:5px; }
       .nd-thermal-item { margin:5px 0; break-inside:avoid; }
       ${printing ? `@media print {
-        html,body { page:nd-thermal !important; display:block !important; width:${width}mm !important; min-width:0 !important; height:auto !important; min-height:0 !important; margin:0 !important; padding:0 !important; background:white !important; }
+        html,body { page:auto !important; display:block !important; width:auto !important; min-width:0 !important; max-width:none !important; height:auto !important; min-height:0 !important; max-height:none !important; margin:0 !important; padding:0 !important; background:white !important; }
         body > :not(#nd-thermal-print-root) { display:none !important; }
-        #nd-thermal-print-root { page:nd-thermal !important; display:block !important; position:static !important; width:${width}mm !important; height:auto !important; margin:0 !important; padding:0 !important; }
-        .nd-thermal-document { margin:0; }
+        #nd-thermal-print-root { page:nd-thermal !important; display:block !important; position:static !important; inset:auto !important; float:none !important; transform:none !important; width:${width}mm !important; height:auto !important; min-height:0 !important; margin:0 !important; padding:0 !important; text-align:left !important; }
+        .nd-thermal-document { margin:0 !important; max-width:none !important; }
       }` : ""}
     `}</style>
     <header className="nd-thermal-center"><img src="/logo.png" alt="Nandara logo" className="nd-thermal-logo" /><h1>NANDARA</h1><div>Fashion for Everyone</div><div>No: 64/4, Pallavaram Main Road</div><div>Kundrathur, Chennai - 600069</div><div>Ph: 93453 00470</div></header>
@@ -84,12 +84,17 @@ export async function printThermalDocument(id: string, width: "58" | "80", previ
     const heightMm = Math.ceil(height * 25.4 / 96) + 2;
     // A named page keeps invoice sheet margins from overriding the receipt.
     const marginBoxes = ["top-left-corner", "top-left", "top-center", "top-right", "top-right-corner", "right-top", "right-middle", "right-bottom", "bottom-right-corner", "bottom-right", "bottom-center", "bottom-left", "bottom-left-corner", "left-bottom", "left-middle", "left-top"];
-    pageStyle.media = "print";
-    pageStyle.textContent = `@page { size: ${width}mm ${heightMm}mm !important; margin: 0 !important; }
+    // Keep page rules in an unconditional stylesheet so the browser sees them
+    // when it first calculates the print page size and margins.
+    const emptyMargins = marginBoxes.map((box) => `@${box} { content: none !important; }`).join("\n");
+    pageStyle.textContent = `@page { size: ${width}mm ${heightMm}mm !important; margin: 0 !important;
+        ${emptyMargins}
+      }
       @page nd-thermal { size: ${width}mm ${heightMm}mm !important; margin: 0 !important;
-        ${marginBoxes.map((box) => `@${box} { content: none !important; }`).join("\n")}
+        ${emptyMargins}
       }`;
     document.head.appendChild(pageStyle);
+    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     window.addEventListener("afterprint", cleanup, { once: true });
     fallback = window.setTimeout(cleanup, 600000);
     window.print();
