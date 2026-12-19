@@ -24,6 +24,8 @@ export default function InvoiceDocument({ order }: { order: InvoiceOrder }) {
         .nd-doc-row { display:flex; justify-content:space-between; gap:10px; padding:4px 0; font-size:13px; }
         .nd-doc-words { font-style:italic; font-weight:600; margin:4px 0 14px; }
         .nd-doc-payment { border-top:1px solid #e5e7eb; padding-top:8px; }
+        .nd-doc-notes { border-top:1px solid #e5e7eb; margin-top:10px; padding-top:8px; color:#566473; font-size:11px; }
+        .nd-doc-notes p { margin:2px 0; }
         .nd-doc-total { border-top:2px solid #292929; margin-top:5px; padding-top:9px; font-size:17px; font-weight:800; }
         .nd-doc-footer { margin-top:28px; padding-top:12px; border-top:1px solid #d9dde1; color:#64748b; text-align:center; font-size:11px; }
         @media screen and (max-width:540px) {
@@ -35,7 +37,19 @@ export default function InvoiceDocument({ order }: { order: InvoiceOrder }) {
           .nd-doc-bottom { grid-template-columns:1fr; gap:14px; }
         }
         @media print {
-          .nd-document { max-width:none; border:0; border-radius:0; padding:0; }
+          .nd-document { max-width:none; border:0; border-radius:0; padding:0; font-size:10pt; line-height:1.4; color:#20252b; }
+          .nd-doc-head { padding-bottom:5mm; }
+          .nd-doc-logo { width:24mm; height:19mm; margin-bottom:2mm; }
+          .nd-doc-name { font-size:15pt; }
+          .nd-doc-muted,.nd-doc-row,.nd-doc-table { font-size:9pt; }
+          .nd-doc-label,.nd-doc-table th { font-size:8pt; }
+          .nd-doc-parties { padding:4mm 0; }
+          .nd-doc-table { margin:4mm 0; }
+          .nd-doc-table th,.nd-doc-table td { padding:2.5mm 2mm; }
+          .nd-doc-bottom { grid-template-columns:1.25fr .9fr; gap:10mm; padding-top:2mm; }
+          .nd-doc-total { font-size:12pt; }
+          .nd-doc-footer { margin-top:7mm; padding-top:3mm; font-size:7pt; }
+          .nd-document { -webkit-print-color-adjust:exact; print-color-adjust:exact; }
           .nd-doc-table thead { display:table-header-group; }
           .nd-doc-table tr,.nd-doc-bottom { break-inside:avoid; }
         }
@@ -68,6 +82,15 @@ export default function InvoiceDocument({ order }: { order: InvoiceOrder }) {
             <div className="nd-doc-row"><span>Bill Total</span><strong>{money(order.grand_total)}</strong></div>
             <div className="nd-doc-row"><span>Paid Via</span><span>{paymentLabel(order.payment_method)}</span></div>
             {order.payment_method === "split" && <><div className="nd-doc-row"><span>Cash</span><span>{money(order.cash_amount)}</span></div><div className="nd-doc-row"><span>GPay</span><span>{money(order.gpay_amount)}</span></div></>}
+            {order.status?.toUpperCase() === "COMPLETED" && <>
+              <div className="nd-doc-row"><span>Total Paid</span><strong>{money(order.grand_total)}</strong></div>
+              <div className="nd-doc-row"><span>Balance Due</span><strong style={{ color: "#078352" }}>{money(0)}</strong></div>
+            </>}
+          </div>
+          <div className="nd-doc-notes">
+            <strong>Terms &amp; Notes</strong>
+            <p>• Thank you for choosing Nandara.</p>
+            <p>• Please keep this invoice for your records.</p>
           </div>
         </div>
         <div>
@@ -78,7 +101,7 @@ export default function InvoiceDocument({ order }: { order: InvoiceOrder }) {
           <div className="nd-doc-row nd-doc-total"><span>TOTAL</span><span>{money(order.grand_total)}</span></div>
         </div>
       </section>
-      <footer className="nd-doc-footer">Thank you for shopping with Nandara</footer>
+      <footer className="nd-doc-footer">© {new Date(order.created_at).getFullYear()} Nandara · Powered by Cenexa Systems</footer>
     </article>
   );
 }

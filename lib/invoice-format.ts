@@ -9,6 +9,7 @@ export type InvoiceOrder = {
   id: string;
   created_at: string;
   source: string;
+  status?: string;
   subtotal: number;
   discount_type?: string;
   discount_value?: number;

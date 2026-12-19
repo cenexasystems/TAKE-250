@@ -34,7 +34,7 @@ export async function downloadInvoicePdf(order: InvoiceOrder) {
     ]),
   ];
   const definition: TDocumentDefinitions = {
-    pageSize: "A4", pageMargins: [40, 40, 40, 50],
+    pageSize: "A4", pageMargins: [43, 43, 43, 43],
     info: { title: "Invoice " + order.id, author: "Nandara" },
     defaultStyle: { font: "Roboto", fontSize: 10, color: "#20252b" }, images: { nandaraLogo: logo },
     content: [
@@ -60,6 +60,9 @@ export async function downloadInvoicePdf(order: InvoiceOrder) {
           label("Amount in words"), { text: amountInWords(Number(order.grand_total)), italics: true, bold: true, margin: [0, 0, 0, 12] },
           row("Bill Total", money(order.grand_total)), row("Paid Via", paymentLabel(order.payment_method)),
           ...(order.payment_method === "split" ? [row("Cash", money(order.cash_amount)), row("GPay", money(order.gpay_amount))] : []),
+          ...(order.status?.toUpperCase() === "COMPLETED" ? [row("Total Paid", money(order.grand_total)), row("Balance Due", money(0))] : []),
+          { text: "Terms & Notes", bold: true, color: muted, margin: [0, 10, 0, 3] },
+          { text: "• Thank you for choosing Nandara.\n• Please keep this invoice for your records.", color: muted, fontSize: 9 },
         ] },
         { width: "*", stack: [
           row("Subtotal", money(order.subtotal)), ...(discount > 0 ? [row("Discount", "-" + money(discount))] : []),
@@ -67,8 +70,9 @@ export async function downloadInvoicePdf(order: InvoiceOrder) {
           { columns: [{ text: "TOTAL", bold: true, fontSize: 15 }, { text: money(order.grand_total), bold: true, fontSize: 15, alignment: "right" }], margin: [0, 8, 0, 0] },
         ] },
       ], columnGap: 24 },
+      { canvas: [{ type: "line", x1: 0, y1: 0, x2: 509, y2: 0, lineWidth: 0.7, lineColor: line }], margin: [0, 20, 0, 8] },
+      { text: "© " + new Date(order.created_at).getFullYear() + " Nandara · Powered by Cenexa Systems", alignment: "center", color: muted, fontSize: 8 },
     ],
-    footer: { text: "Thank you for shopping with Nandara", alignment: "center", color: muted, fontSize: 9, margin: [0, 15, 0, 0] },
   };
   pdf.createPdf(definition, undefined, undefined, fonts).download("Invoice-" + order.id.replace(/[^a-zA-Z0-9_-]/g, "_") + ".pdf");
 }

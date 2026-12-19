@@ -88,13 +88,13 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         .nd-invoice-actions .nd-action-primary { background:#8c6d23; border-color:#8c6d23; color:#fff; }
         @media screen and (max-width:540px) { .nd-invoice-page { padding:12px 8px; } }
         @media print {
-          @page { size:A4 portrait; margin:12mm; }
+          @page { size:A4 portrait; margin:15mm; }
           html,body { display:block !important; min-height:0 !important; margin:0 !important; padding:0 !important; background:white !important; }
           .print-hide { display:none !important; }
           .nd-invoice-page { min-height:0; padding:0; background:white; }
         }
       `}</style>
-      {printPaper === "A5" && <style>{`@media print { @page { size:A5 portrait; margin:9mm; } }`}</style>}
+      {printPaper === "A5" && <style>{`@media print { @page { size:A5 portrait; margin:10mm; } }`}</style>}
       {!embedded && <nav className="nd-invoice-actions print-hide" aria-label="Invoice actions">
         <button type="button" onClick={copyLink}><Copy size={15} /> {copied ? "Link copied" : "Copy Link"}</button>
         <button type="button" onClick={downloadPdf} disabled={downloading}><Download size={15} /> {downloading ? "Preparing PDF..." : "Download PDF"}</button>
