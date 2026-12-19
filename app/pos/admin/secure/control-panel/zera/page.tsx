@@ -1709,11 +1709,11 @@ export default function POSBilling() {
             {/* Header branding */}
             <div className="p-6 border-b border-white/10 flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="w-12 h-12 bg-[#151522] border border-[#D4AF37]/50 rounded-xl flex items-center justify-center overflow-hidden shrink-0">
+                <div className="w-12 h-12 bg-[#151522] rounded-xl overflow-hidden shrink-0">
                   <img
                     src="/icon.png"
                     alt="Nandara logo"
-                    className="w-full h-full object-cover scale-110"
+                    className="block w-full h-full object-cover scale-110"
                   />
                 </div>
                 <div>
