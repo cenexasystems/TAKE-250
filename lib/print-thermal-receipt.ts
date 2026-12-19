@@ -1,12 +1,15 @@
 import type { PrintOptions } from "@/app/components/PrintSettings";
+import { printThermalDocument } from "./print-thermal-document";
 
 export function printInvoiceDocument(id: string, options: PrintOptions) {
+  if (options.type === "thermal") {
+    void printThermalDocument(id, options.paper === "58" ? "58" : "80");
+    return;
+  }
   const frame = document.createElement("iframe");
   frame.title = "Invoice print document";
   frame.style.cssText = "position:fixed;left:-10000px;top:0;width:80mm;height:1px;border:0;";
-  frame.src = options.type === "thermal"
-    ? `/receipt/${encodeURIComponent(id)}?embedded=1&width=${options.paper === "58" ? "58" : "80"}`
-    : `/invoice/${encodeURIComponent(id)}?printDocument=1&paper=${options.paper === "A5" ? "A5" : "A4"}`;
+  frame.src = `/invoice/${encodeURIComponent(id)}?printDocument=1&paper=${options.paper === "A5" ? "A5" : "A4"}`;
 
   let timeout = window.setTimeout(() => {
     cleanup();
