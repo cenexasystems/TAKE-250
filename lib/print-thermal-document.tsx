@@ -48,10 +48,9 @@ export async function printThermalDocument(id: string, width: "58" | "80", previ
   if (printing) return;
   printing = true;
   const container = document.createElement("div");
+  container.id = "nd-thermal-print-root";
   container.style.cssText = "position:fixed;left:-10000px;top:0;";
-  const frame = document.createElement("iframe");
-  frame.title = "Thermal receipt print document";
-  frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}mm;height:1px;border:0;`;
+  const pageStyle = document.createElement("style");
   document.body.appendChild(container);
   const root = createRoot(container);
   let fallback: number | undefined;
@@ -60,10 +59,10 @@ export async function printThermalDocument(id: string, width: "58" | "80", previ
     if (cleaned) return;
     cleaned = true;
     if (fallback) window.clearTimeout(fallback);
-    frame.contentWindow?.removeEventListener("afterprint", cleanup);
+    window.removeEventListener("afterprint", cleanup);
     root.unmount();
     container.remove();
-    frame.remove();
+    pageStyle.remove();
     printing = false;
   };
   try {
@@ -75,37 +74,43 @@ export async function printThermalDocument(id: string, width: "58" | "80", previ
     }
     const receiptOrder = order;
     flushSync(() => root.render(<ThermalDocument order={receiptOrder} width={width} />));
-    const article = container.querySelector("article");
-    if (!article) throw new Error("Receipt layout unavailable");
-    document.body.appendChild(frame);
-    const printWindow = frame.contentWindow;
-    const printDocument = frame.contentDocument;
-    if (!printWindow || !printDocument) throw new Error("Print document unavailable");
-    printDocument.open();
-    printDocument.write("<!doctype html><html><head><title>Nandara Receipt</title></head><body></body></html>");
-    printDocument.close();
-    const style = printDocument.createElement("style");
-    // Isolate printing from the POS page's layout and print styles.
-    style.textContent = `
-      html, body { display:block; margin:0; padding:0; width:auto; height:auto; min-height:0; background:white; }
-      .nd-thermal-document { margin:0; max-width:none; }
-    `;
-    printDocument.head.appendChild(style);
-    const receipt = printDocument.importNode(article, true);
-    receipt.querySelectorAll("img").forEach((image) => {
-      image.src = new URL(image.getAttribute("src") || "", window.location.href).href;
-    });
-    printDocument.body.appendChild(receipt);
+    const receipt = container.querySelector("article");
+    if (!receipt) throw new Error("Receipt layout unavailable");
+    await document.fonts.ready;
     await Promise.all(Array.from(receipt.querySelectorAll("img")).map((image) => image.decode().catch(() => {})));
     const height = receipt.getBoundingClientRect().height;
     if (!height) throw new Error("Receipt layout unavailable");
     const heightMm = Math.ceil(height * 25.4 / 96) + 2;
-    style.textContent += `@page { size:${width}mm ${heightMm}mm; margin:0; }`;
+    // Chromium applies page size and margins to the top-level document.
+    // Put these rules in the head and print this page with only the receipt visible.
+    pageStyle.textContent = `
+      @page { size:${width}mm ${heightMm}mm !important; margin:0 !important; }
+      @media print {
+        html, body {
+          display:block !important; position:static !important;
+          width:auto !important; min-width:0 !important; max-width:none !important;
+          height:auto !important; min-height:0 !important; max-height:none !important;
+          margin:0 !important; padding:0 !important; overflow:visible !important;
+          background:white !important; page:auto !important;
+        }
+        body > * { display:none !important; }
+        body > #nd-thermal-print-root {
+          display:block !important; position:static !important; inset:auto !important;
+          width:${width}mm !important; height:auto !important;
+          margin:0 !important; padding:0 !important; transform:none !important;
+          text-align:left !important; overflow:visible !important;
+        }
+        #nd-thermal-print-root .nd-thermal-document {
+          width:${width}mm !important; max-width:none !important;
+          margin:0 !important; box-shadow:none !important;
+        }
+      }
+    `;
+    document.head.appendChild(pageStyle);
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    printWindow.addEventListener("afterprint", cleanup, { once: true });
+    window.addEventListener("afterprint", cleanup, { once: true });
     fallback = window.setTimeout(cleanup, 600000);
-    printWindow.focus();
-    printWindow.print();
+    window.print();
   } catch {
     cleanup();
     window.alert("Could not prepare the thermal receipt. Please try again.");
