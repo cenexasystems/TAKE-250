@@ -7,7 +7,7 @@ import { invoiceDate, invoiceDetails, money, paymentLabel, type InvoiceOrder } f
 
 let printing = false;
 
-export function ThermalDocument({ order, width, printing = false }: { order: InvoiceOrder; width: "58" | "80"; printing?: boolean }) {
+export function ThermalDocument({ order, width }: { order: InvoiceOrder; width: "58" | "80" }) {
   const { items, taxRows, phone, customer, discount, delivery } = invoiceDetails(order);
   const cashDue = order.payment_method === "split" ? Number(order.cash_amount || 0) : Number(order.grand_total);
   const change = Math.max(0, Number(order.cash_received || 0) - cashDue);
@@ -20,12 +20,6 @@ export function ThermalDocument({ order, width, printing = false }: { order: Inv
       .nd-thermal-rule { border:0; border-top:1px dashed black; margin:7px 0; }
       .nd-thermal-row { display:flex; justify-content:space-between; gap:5px; }
       .nd-thermal-item { margin:5px 0; break-inside:avoid; }
-      ${printing ? `@media print {
-        html,body { page:auto !important; display:block !important; width:auto !important; min-width:0 !important; max-width:none !important; height:auto !important; min-height:0 !important; max-height:none !important; margin:0 !important; padding:0 !important; background:white !important; }
-        body > :not(#nd-thermal-print-root) { display:none !important; }
-        #nd-thermal-print-root { page:nd-thermal !important; display:block !important; position:static !important; inset:auto !important; float:none !important; transform:none !important; width:${width}mm !important; height:auto !important; min-height:0 !important; margin:0 !important; padding:0 !important; text-align:left !important; }
-        .nd-thermal-document { margin:0 !important; max-width:none !important; }
-      }` : ""}
     `}</style>
     <header className="nd-thermal-center"><img src="/logo.png" alt="Nandara logo" className="nd-thermal-logo" /><h1>NANDARA</h1><div>Fashion for Everyone</div><div>No: 64/4, Pallavaram Main Road</div><div>Kundrathur, Chennai - 600069</div><div>Ph: 93453 00470</div></header>
     <hr className="nd-thermal-rule" />
@@ -54,18 +48,22 @@ export async function printThermalDocument(id: string, width: "58" | "80", previ
   if (printing) return;
   printing = true;
   const container = document.createElement("div");
-  container.id = "nd-thermal-print-root";
   container.style.cssText = "position:fixed;left:-10000px;top:0;";
-  const pageStyle = document.createElement("style");
+  const frame = document.createElement("iframe");
+  frame.title = "Thermal receipt print document";
+  frame.style.cssText = `position:fixed;left:-10000px;top:0;width:${width}mm;height:1px;border:0;`;
   document.body.appendChild(container);
   const root = createRoot(container);
   let fallback: number | undefined;
+  let cleaned = false;
   const cleanup = () => {
+    if (cleaned) return;
+    cleaned = true;
     if (fallback) window.clearTimeout(fallback);
-    window.removeEventListener("afterprint", cleanup);
+    frame.contentWindow?.removeEventListener("afterprint", cleanup);
     root.unmount();
     container.remove();
-    pageStyle.remove();
+    frame.remove();
     printing = false;
   };
   try {
@@ -76,28 +74,38 @@ export async function printThermalDocument(id: string, width: "58" | "80", previ
       order = result.data as InvoiceOrder;
     }
     const receiptOrder = order;
-    flushSync(() => root.render(<ThermalDocument order={receiptOrder} width={width} printing />));
-    await document.fonts.ready;
-    await Promise.all(Array.from(container.querySelectorAll("img")).map((image) => image.decode().catch(() => {})));
-    const height = container.querySelector("article")?.getBoundingClientRect().height;
+    flushSync(() => root.render(<ThermalDocument order={receiptOrder} width={width} />));
+    const article = container.querySelector("article");
+    if (!article) throw new Error("Receipt layout unavailable");
+    document.body.appendChild(frame);
+    const printWindow = frame.contentWindow;
+    const printDocument = frame.contentDocument;
+    if (!printWindow || !printDocument) throw new Error("Print document unavailable");
+    printDocument.open();
+    printDocument.write("<!doctype html><html><head><title>Nandara Receipt</title></head><body></body></html>");
+    printDocument.close();
+    const style = printDocument.createElement("style");
+    // Isolate printing from the POS page's layout and print styles.
+    style.textContent = `
+      html, body { display:block; margin:0; padding:0; width:auto; height:auto; min-height:0; background:white; }
+      .nd-thermal-document { margin:0; max-width:none; }
+    `;
+    printDocument.head.appendChild(style);
+    const receipt = printDocument.importNode(article, true);
+    receipt.querySelectorAll("img").forEach((image) => {
+      image.src = new URL(image.getAttribute("src") || "", window.location.href).href;
+    });
+    printDocument.body.appendChild(receipt);
+    await Promise.all(Array.from(receipt.querySelectorAll("img")).map((image) => image.decode().catch(() => {})));
+    const height = receipt.getBoundingClientRect().height;
     if (!height) throw new Error("Receipt layout unavailable");
     const heightMm = Math.ceil(height * 25.4 / 96) + 2;
-    // A named page keeps invoice sheet margins from overriding the receipt.
-    const marginBoxes = ["top-left-corner", "top-left", "top-center", "top-right", "top-right-corner", "right-top", "right-middle", "right-bottom", "bottom-right-corner", "bottom-right", "bottom-center", "bottom-left", "bottom-left-corner", "left-bottom", "left-middle", "left-top"];
-    // Keep page rules in an unconditional stylesheet so the browser sees them
-    // when it first calculates the print page size and margins.
-    const emptyMargins = marginBoxes.map((box) => `@${box} { content: none !important; }`).join("\n");
-    pageStyle.textContent = `@page { size: ${width}mm ${heightMm}mm !important; margin: 0 !important;
-        ${emptyMargins}
-      }
-      @page nd-thermal { size: ${width}mm ${heightMm}mm !important; margin: 0 !important;
-        ${emptyMargins}
-      }`;
-    document.head.appendChild(pageStyle);
+    style.textContent += `@page { size:${width}mm ${heightMm}mm; margin:0; }`;
     await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
-    window.addEventListener("afterprint", cleanup, { once: true });
+    printWindow.addEventListener("afterprint", cleanup, { once: true });
     fallback = window.setTimeout(cleanup, 600000);
-    window.print();
+    printWindow.focus();
+    printWindow.print();
   } catch {
     cleanup();
     window.alert("Could not prepare the thermal receipt. Please try again.");
