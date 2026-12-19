@@ -48,9 +48,11 @@ export async function printThermalDocument(id: string, width: "58" | "80", previ
   if (printing) return;
   printing = true;
   const container = document.createElement("div");
-  container.id = "nd-thermal-print-root";
+  container.id = "receipt";
   container.style.cssText = "position:fixed;left:-10000px;top:0;";
+  document.getElementById("print-page-style")?.remove();
   const pageStyle = document.createElement("style");
+  pageStyle.id = "print-page-style";
   document.body.appendChild(container);
   const root = createRoot(container);
   let fallback: number | undefined;
@@ -84,32 +86,36 @@ export async function printThermalDocument(id: string, width: "58" | "80", previ
     // Chromium applies page size and margins to the top-level document.
     // Put these rules in the head and print this page with only the receipt visible.
     pageStyle.textContent = `
-      @page { size:${width}mm ${heightMm}mm !important; margin:0 !important; }
+      @page { size:${width}mm ${heightMm}mm; margin:0; }
       @media print {
         html, body {
           display:block !important; position:static !important;
-          width:auto !important; min-width:0 !important; max-width:none !important;
+          width:${width}mm !important; min-width:0 !important; max-width:${width}mm !important;
           height:auto !important; min-height:0 !important; max-height:none !important;
           margin:0 !important; padding:0 !important; overflow:visible !important;
           background:white !important; page:auto !important;
         }
+        body * { visibility:hidden !important; }
         body > * { display:none !important; }
-        body > #nd-thermal-print-root {
-          display:block !important; position:static !important; inset:auto !important;
+        body > #receipt, #receipt * { visibility:visible !important; }
+        body > #receipt {
+          display:block !important; position:absolute !important;
+          left:0 !important; top:0 !important; right:auto !important; bottom:auto !important;
           width:${width}mm !important; height:auto !important;
           margin:0 !important; padding:0 !important; transform:none !important;
           text-align:left !important; overflow:visible !important;
         }
-        #nd-thermal-print-root .nd-thermal-document {
-          width:${width}mm !important; max-width:none !important;
-          margin:0 !important; box-shadow:none !important;
+        #receipt .nd-thermal-document {
+          box-sizing:border-box !important; width:${width}mm !important; max-width:none !important;
+          margin:0 !important; padding:3mm !important; box-shadow:none !important;
         }
       }
     `;
     document.head.appendChild(pageStyle);
-    await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
     window.addEventListener("afterprint", cleanup, { once: true });
     fallback = window.setTimeout(cleanup, 600000);
+    // Resolve the injected print styles before opening Chrome's preview.
+    document.documentElement.getBoundingClientRect();
     window.print();
   } catch {
     cleanup();
