@@ -75,14 +75,39 @@ export function displayInvoiceDate(value: string) {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" }).format(date);
 }
 
+export function roundMoney(value: number) {
+  return Math.round((value + Number.EPSILON) * 100) / 100;
+}
+
+export function isTaxItemName(name?: string) {
+  return /^(GST|CGST|SGST|IGST)(?:\s*\(|\s*@|\s*$)/i.test(name || "");
+}
+
+export function taxBreakdown(taxItems: { name: string; amount: number }[]) {
+  return taxItems.flatMap(({ name, amount }) => {
+    const total = roundMoney(amount);
+    if (total < 0) return [];
+    if (!/^GST(?:\s*\(|\s*@|\s*$)/i.test(name)) return [{ label: name, amount: total }];
+    const rate = name.match(/(\d+(?:\.\d+)?)\s*%/);
+    const halfRate = rate ? ` (${Number((Number(rate[1]) / 2).toFixed(4))}%)` : "";
+    const cgst = roundMoney(total / 2);
+    return [
+      { label: "CGST" + halfRate, amount: cgst },
+      { label: "SGST" + halfRate, amount: roundMoney(total - cgst) },
+    ];
+  });
+}
+
 export function invoiceDetails(order: InvoiceOrder) {
-  const items = (order.order_items || []).filter((item) => !item.snapshot_name?.startsWith("GST"));
-  const taxItems = (order.order_items || []).filter((item) => item.snapshot_name?.startsWith("GST"));
-  const tax = taxItems.reduce((sum, item) => sum + Number(item.snapshot_price) * Number(item.quantity), 0);
+  const items = (order.order_items || []).filter((item) => !isTaxItemName(item.snapshot_name));
+  const taxItems = (order.order_items || []).filter((item) => isTaxItemName(item.snapshot_name));
+  const tax = roundMoney(taxItems.reduce((sum, item) => sum + Number(item.snapshot_price) * Number(item.quantity), 0));
+  const taxRows = taxBreakdown(taxItems.map((item) => ({ name: item.snapshot_name, amount: Number(item.snapshot_price) * Number(item.quantity) })));
   const phone = (order.customers?.phone || "").split("_")[0].replace(/\D/g, "").slice(-10);
   return {
     items,
     tax,
+    taxRows,
     taxLabel: taxItems[0]?.snapshot_name || "GST",
     phone,
     customer: order.customers?.name || "Cash Customer",

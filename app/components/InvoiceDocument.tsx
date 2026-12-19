@@ -1,7 +1,7 @@
 import { amountInWords, displayInvoiceDate, invoiceDetails, money, paymentLabel, type InvoiceOrder } from "@/lib/invoice-format";
 
 export default function InvoiceDocument({ order }: { order: InvoiceOrder }) {
-  const { items, tax, taxLabel, phone, customer, discount, delivery } = invoiceDetails(order);
+  const { items, tax, taxRows, phone, customer, discount, delivery } = invoiceDetails(order);
   return (
     <article className="nd-document">
       <style>{`
@@ -97,7 +97,7 @@ export default function InvoiceDocument({ order }: { order: InvoiceOrder }) {
           <div className="nd-doc-row"><span>Subtotal</span><span>{money(order.subtotal)}</span></div>
           {discount > 0 && <div className="nd-doc-row"><span>Discount</span><span>-{money(discount)}</span></div>}
           {delivery > 0 && <div className="nd-doc-row"><span>Delivery</span><span>{money(delivery)}</span></div>}
-          <div className="nd-doc-row"><span>{tax > 0 ? taxLabel : "GST"}</span><span>{tax > 0 ? money(tax) : "Non-GST bill"}</span></div>
+          {tax > 0 ? taxRows.map((row, index) => <div className="nd-doc-row" key={index}><span>{row.label}</span><span>{money(row.amount)}</span></div>) : <div className="nd-doc-row"><span>GST</span><span>Non-GST bill</span></div>}
           <div className="nd-doc-row nd-doc-total"><span>TOTAL</span><span>{money(order.grand_total)}</span></div>
         </div>
       </section>

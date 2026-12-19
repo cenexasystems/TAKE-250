@@ -57,7 +57,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
   if (loading) return <p className="p-4">Loading receipt...</p>;
   if (!order) return <p className="p-4">Receipt unavailable.</p>;
 
-  const { items, tax, taxLabel, phone, customer, discount, delivery } = invoiceDetails(order);
+  const { items, taxRows, phone, customer, discount, delivery } = invoiceDetails(order);
   const cashDue = order.payment_method === "split" ? Number(order.cash_amount || 0) : Number(order.grand_total);
   const change = Math.max(0, Number(order.cash_received || 0) - cashDue);
 
@@ -112,7 +112,7 @@ export default function ReceiptPage({ params }: { params: Promise<{ id: string }
         <div className="thermal-row"><span>Subtotal</span><span>{money(order.subtotal)}</span></div>
         {discount > 0 && <div className="thermal-row"><span>Discount</span><span>-{money(discount)}</span></div>}
         {delivery > 0 && <div className="thermal-row"><span>Delivery</span><span>{money(delivery)}</span></div>}
-        {tax > 0 && <div className="thermal-row"><span>{taxLabel}</span><span>{money(tax)}</span></div>}
+        {taxRows.map((row, index) => <div className="thermal-row" key={index}><span>{row.label}</span><span>{money(row.amount)}</span></div>)}
         <hr className="thermal-rule" />
         <div className="thermal-row thermal-total"><span>TOTAL</span><span>{money(order.grand_total)}</span></div>
         <div className="thermal-row"><span>Payment</span><span>{paymentLabel(order.payment_method)}</span></div>

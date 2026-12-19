@@ -19,7 +19,7 @@ export async function downloadInvoicePdf(order: InvoiceOrder) {
   ]);
   const pdf = (pdfModule as unknown as { default?: typeof pdfModule }).default || pdfModule;
   const fonts = (fontModule as unknown as { default?: Record<string, string> }).default || (fontModule as unknown as Record<string, string>);
-  const { items, tax, taxLabel, phone, customer, discount, delivery } = invoiceDetails(order);
+  const { items, tax, taxRows, phone, customer, discount, delivery } = invoiceDetails(order);
   const muted = "#566473";
   const line = "#d9dde1";
   const label = (text: string): Content => ({ text: text.toUpperCase(), bold: true, color: muted, fontSize: 9, margin: [0, 0, 0, 4] });
@@ -66,7 +66,8 @@ export async function downloadInvoicePdf(order: InvoiceOrder) {
         ] },
         { width: "*", stack: [
           row("Subtotal", money(order.subtotal)), ...(discount > 0 ? [row("Discount", "-" + money(discount))] : []),
-          ...(delivery > 0 ? [row("Delivery", money(delivery))] : []), row(tax > 0 ? taxLabel : "GST", tax > 0 ? money(tax) : "Non-GST bill"),
+          ...(delivery > 0 ? [row("Delivery", money(delivery))] : []),
+          ...(tax > 0 ? taxRows.map((entry) => row(entry.label, money(entry.amount))) : [row("GST", "Non-GST bill")]),
           { columns: [{ text: "TOTAL", bold: true, fontSize: 15 }, { text: money(order.grand_total), bold: true, fontSize: 15, alignment: "right" }], margin: [0, 8, 0, 0] },
         ] },
       ], columnGap: 24 },

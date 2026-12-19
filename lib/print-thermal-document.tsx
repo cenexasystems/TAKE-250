@@ -8,7 +8,7 @@ import { invoiceDate, invoiceDetails, money, paymentLabel, type InvoiceOrder } f
 let printing = false;
 
 function ThermalDocument({ order, width }: { order: InvoiceOrder; width: "58" | "80" }) {
-  const { items, tax, taxLabel, phone, customer, discount, delivery } = invoiceDetails(order);
+  const { items, taxRows, phone, customer, discount, delivery } = invoiceDetails(order);
   const cashDue = order.payment_method === "split" ? Number(order.cash_amount || 0) : Number(order.grand_total);
   const change = Math.max(0, Number(order.cash_received || 0) - cashDue);
   return <article className="nd-thermal-document" style={{ width: width + "mm" }}>
@@ -39,7 +39,7 @@ function ThermalDocument({ order, width }: { order: InvoiceOrder; width: "58" | 
     <div className="nd-thermal-row"><span>Subtotal</span><span>{money(order.subtotal)}</span></div>
     {discount > 0 && <div className="nd-thermal-row"><span>Discount</span><span>-{money(discount)}</span></div>}
     {delivery > 0 && <div className="nd-thermal-row"><span>Delivery</span><span>{money(delivery)}</span></div>}
-    {tax > 0 && <div className="nd-thermal-row"><span>{taxLabel}</span><span>{money(tax)}</span></div>}
+    {taxRows.map((row, index) => <div className="nd-thermal-row" key={index}><span>{row.label}</span><span>{money(row.amount)}</span></div>)}
     <hr className="nd-thermal-rule" />
     <div className="nd-thermal-row" style={{ fontSize: 15, fontWeight: "bold" }}><span>TOTAL</span><span>{money(order.grand_total)}</span></div>
     <div className="nd-thermal-row"><span>Payment</span><span>{paymentLabel(order.payment_method)}</span></div>

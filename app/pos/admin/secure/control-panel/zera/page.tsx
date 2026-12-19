@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { printInvoiceDocument, printThermalReceipt } from "@/lib/print-thermal-receipt";
 import PrintSettings, { type PrintOptions } from "@/app/components/PrintSettings";
 import { InstallAppPrompt } from "@/app/components/PWAProvider";
+import { isTaxItemName, roundMoney, taxBreakdown } from "@/lib/invoice-format";
 import {
   User,
   Receipt,
@@ -324,7 +325,8 @@ export default function POSBilling() {
   const [splitCashAmount, setSplitCashAmount] = useState<number | "">("");
   const [splitGpayAmount, setSplitGpayAmount] = useState<number | "">("");
   const [applyGST, setApplyGST] = useState<boolean>(false);
-  const [gstPercentage, setGstPercentage] = useState<number>(18);
+  const [gstPercentage, setGstPercentage] = useState<number>(5);
+  const [gstTreatment, setGstTreatment] = useState<"intra" | "inter">("intra");
   const [activeInvoiceId, setActiveInvoiceId] = useState<string | null>(null);
   const [printSettingsId, setPrintSettingsId] = useState<string | null>(null);
   const [showBillGenerated, setShowBillGenerated] = useState(false);
@@ -699,7 +701,7 @@ export default function POSBilling() {
     discountType === "percent"
       ? subtotal * (discountValue / 100)
       : discountValue;
-  const gstAmount = applyGST ? (subtotal - calculatedDiscount) * (gstPercentage / 100) : 0;
+  const gstAmount = applyGST ? roundMoney(Math.max(0, subtotal - calculatedDiscount) * (gstPercentage / 100)) : 0;
   const grandTotal = Math.max(0, subtotal - calculatedDiscount) + deliveryFee + gstAmount;
 
   const sendWhatsAppMessage = (
@@ -716,6 +718,7 @@ export default function POSBilling() {
     payMethod: 'cash' | 'gpay' | 'split' = 'cash',
     cashAmt: number = 0,
     gpayAmt: number = 0,
+    taxName?: string,
   ) => {
     const domain = window.location.origin;
     const invoiceUrl = `${domain}/invoice/${orderId}`;
@@ -727,7 +730,10 @@ export default function POSBilling() {
     message += `${checkEmoji} Here are your invoice details!\n\n`;
     message += `Subtotal: ₹${localSubtotal.toFixed(2)}\n`;
     if (localCalculatedDiscount > 0) message += `Discount Applied: -₹${localCalculatedDiscount.toFixed(2)}\n`;
-    if (applyGSTFlag && localGstAmount > 0) message += `GST (${gstPct}%): ₹${localGstAmount.toFixed(2)}\n`;
+    if (applyGSTFlag && localGstAmount > 0) {
+      taxBreakdown([{ name: taxName || `GST (${gstPct}%)`, amount: localGstAmount }])
+        .forEach((row) => { message += `${row.label}: ₹${row.amount.toFixed(2)}\n`; });
+    }
     if (delivFee > 0) message += `Delivery Fee: ₹${delivFee.toFixed(2)}\n`;
 
     const paymentDesc = payMethod === 'split'
@@ -782,7 +788,7 @@ export default function POSBilling() {
         discountType === "percent"
           ? localSubtotal * (discountValue / 100)
           : discountValue;
-      const localGstAmount = applyGST ? (localSubtotal - localCalculatedDiscount) * (gstPercentage / 100) : 0;
+      const localGstAmount = applyGST ? roundMoney(Math.max(0, localSubtotal - localCalculatedDiscount) * (gstPercentage / 100)) : 0;
       const localGrandTotal = Math.max(0, localSubtotal - localCalculatedDiscount) + deliveryFee + localGstAmount;
 
       // Validate totals against PostgreSQL numeric(10,2) overflow limit (99,999,999.99)
@@ -883,7 +889,7 @@ export default function POSBilling() {
 
       if (applyGST && localGstAmount > 0) {
         dbItems.push({
-          snapshot_name: `GST (${gstPercentage}%)`,
+          snapshot_name: `${gstTreatment === "inter" ? "IGST" : "GST"} (${gstPercentage}%)`,
           snapshot_price: localGstAmount,
           quantity: 1,
         });
@@ -926,7 +932,7 @@ export default function POSBilling() {
         source: isOnline ? "ONLINE" : "OFFLINE",
         items: [
           ...itemsToSave,
-          ...(applyGST && localGstAmount > 0 ? [{ id: Math.random().toString(), name: `GST (${gstPercentage}%)`, desc: "", price: localGstAmount, qty: 1 }] : [])
+          ...(applyGST && localGstAmount > 0 ? [{ id: Math.random().toString(), name: `${gstTreatment === "inter" ? "IGST" : "GST"} (${gstPercentage}%)`, desc: "", price: localGstAmount, qty: 1 }] : [])
         ],
         subtotal: localSubtotal,
         discount: localCalculatedDiscount,
@@ -966,7 +972,8 @@ export default function POSBilling() {
       setSplitCashAmount("");
       setSplitGpayAmount("");
       setApplyGST(false);
-      setGstPercentage(18);
+      setGstPercentage(5);
+      setGstTreatment("intra");
     } catch (err: any) {
       console.error("Unexpected error completing sale:", err);
       alert("An unexpected error occurred while completing the sale. Please try again.");
@@ -989,7 +996,8 @@ export default function POSBilling() {
     setSplitCashAmount("");
     setSplitGpayAmount("");
     setApplyGST(false);
-    setGstPercentage(18);
+    setGstPercentage(5);
+    setGstTreatment("intra");
     setLastCompletedOrder(null);
     setShowBillGenerated(false);
     isSubmittingOrderRef.current = false;
@@ -1015,14 +1023,8 @@ export default function POSBilling() {
       message += `*Discount Applied:* -₹${order.discount.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
     }
     
-    // Bulletproof mathematical GST calculation
-    const gstItem = order.items.find(i => i.name && i.name.startsWith("GST"));
-    const calculatedGst = order.grandTotal - (order.subtotal - order.discount + order.deliveryFee);
-    
-    if (calculatedGst > 0.1) {
-      const gstLabel = gstItem ? gstItem.name : "GST";
-      message += `*${gstLabel}:* ₹${calculatedGst.toLocaleString(undefined, { minimumFractionDigits: 2 })}\n`;
-    }
+    taxBreakdown(order.items.filter((item) => isTaxItemName(item.name)).map((item) => ({ name: item.name, amount: item.price * item.qty })))
+      .forEach((row) => { message += `*${row.label}:* ₹${row.amount.toFixed(2)}\n`; });
 
     const paymentDesc = order.paymentMethod === 'split'
       ? `Split — Cash ₹${(order.cashAmount || 0).toFixed(2)} + GPay ₹${(order.gpayAmount || 0).toFixed(2)}`
@@ -1147,7 +1149,7 @@ export default function POSBilling() {
   > = {};
   analyticsFilteredOrders.forEach((order) => {
     order.items.forEach((item) => {
-      if (!item.name || item.name.startsWith("GST (")) return;
+      if (!item.name || isTaxItemName(item.name)) return;
       if (!itemSales[item.name])
         itemSales[item.name] = { name: item.name, revenue: 0, qty: 0 };
       itemSales[item.name].revenue += item.price * item.qty;
@@ -1284,7 +1286,7 @@ export default function POSBilling() {
 
   const todayItemsSold = todayOrders.reduce(
     (acc, o) => acc + o.items.reduce((sum, item) => {
-      const isGST = item.name && item.name.startsWith("GST (");
+      const isGST = isTaxItemName(item.name);
       return sum + (isGST ? 0 : item.qty);
     }, 0),
     0,
@@ -1297,7 +1299,7 @@ export default function POSBilling() {
   > = {};
   todayOrders.forEach((order) => {
     order.items.forEach((item) => {
-      if (!item.name || item.name.startsWith("GST (")) return;
+      if (!item.name || isTaxItemName(item.name)) return;
       if (!todayItemSales[item.name])
         todayItemSales[item.name] = { name: item.name, revenue: 0, qty: 0 };
       todayItemSales[item.name].revenue += item.price * item.qty;
@@ -1319,7 +1321,7 @@ export default function POSBilling() {
 
   const totalItemsSold = analyticsFilteredOrders.reduce(
     (acc, o) => acc + o.items.reduce((sum, item) => {
-      const isGST = item.name && item.name.startsWith("GST (");
+      const isGST = isTaxItemName(item.name);
       return sum + (isGST ? 0 : item.qty);
     }, 0),
     0,
@@ -1328,7 +1330,7 @@ export default function POSBilling() {
   const categorySales: Record<string, number> = {};
   analyticsFilteredOrders.forEach((order) => {
     order.items.forEach((item) => {
-      if (item.name && item.name.startsWith("GST (")) return;
+      if (isTaxItemName(item.name)) return;
       const cat = item.desc || "Uncategorized";
       if (!categorySales[cat]) categorySales[cat] = 0;
       categorySales[cat] += item.price * item.qty;
@@ -2400,9 +2402,12 @@ export default function POSBilling() {
                               <div className="flex items-center gap-1">
                                 <input
                                   type="number"
+                                  min="0"
+                                  max="100"
+                                  step="0.01"
                                   className="w-14 text-right bg-white border border-black/10 rounded-lg px-2 py-1 text-xs font-bold text-[#000000] focus:outline-none focus:border-[#8C6D23] [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                                   value={gstPercentage || ""}
-                                  onChange={(e) => setGstPercentage(parseFloat(e.target.value) || 0)}
+                                  onChange={(e) => setGstPercentage(Math.min(100, Math.max(0, parseFloat(e.target.value) || 0)))}
                                   placeholder="%"
                                 />
                                 <span className="text-xs font-bold text-[#000000]">%</span>
@@ -2413,6 +2418,15 @@ export default function POSBilling() {
                             </div>
                           )}
                         </div>
+                        {applyGST && <div className="mt-3 space-y-1 text-xs">
+                          <select value={gstTreatment} onChange={(e) => setGstTreatment(e.target.value as "intra" | "inter")} className="w-full rounded-lg border border-black/10 bg-white px-2 py-1.5 font-semibold">
+                            <option value="intra">Intra-state · CGST + SGST</option>
+                            <option value="inter">Inter-state · IGST</option>
+                          </select>
+                          {taxBreakdown([{ name: `${gstTreatment === "inter" ? "IGST" : "GST"} (${gstPercentage}%)`, amount: gstAmount }]).map((row) => (
+                            <div key={row.label} className="flex justify-between font-semibold"><span>{row.label}</span><span>₹{row.amount.toFixed(2)}</span></div>
+                          ))}
+                        </div>}
                       </div>
                     </div>
 
@@ -2785,6 +2799,9 @@ export default function POSBilling() {
               {/* Payment Receipt Card */}
               <div className="mx-5 bg-[#F9FAFB] border border-black/10 rounded-xl p-4 mb-4">
                 <p className="text-[9px] font-bold uppercase tracking-widest text-[#6B7280] mb-3">Payment Receipt</p>
+                {taxBreakdown(lastCompletedOrder.items.filter((item) => isTaxItemName(item.name)).map((item) => ({ name: item.name, amount: item.price * item.qty }))).map((row, index) => (
+                  <div key={index} className="flex justify-between text-sm mb-2"><span>{row.label}</span><strong>₹{row.amount.toFixed(2)}</strong></div>
+                ))}
                 <div className="flex justify-between items-center text-sm mb-2">
                   <span className="text-[#374151] font-semibold">Grand Total</span>
                   <span className="font-bold text-[#000000]">₹{lastCompletedOrder.grandTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
@@ -2870,6 +2887,7 @@ export default function POSBilling() {
                       o.paymentMethod,
                       o.cashAmount,
                       o.gpayAmount,
+                      o.items.find((item) => isTaxItemName(item.name))?.name,
                     );
                   }}
                   className="flex-1 flex items-center justify-center gap-2 py-2.5 bg-[#10B981] hover:bg-[#059669] text-white rounded-xl text-[10px] font-bold uppercase tracking-wider transition-colors cursor-pointer shadow-[0_2px_8px_rgba(16,185,129,0.35)]"
@@ -2892,7 +2910,7 @@ export default function POSBilling() {
               <div className="px-5 pb-5">
                 <p className="text-[9px] font-bold uppercase tracking-widest text-[#6B7280] mb-3 border-t border-black/10 pt-4">Items Sold</p>
                 <div className="space-y-2">
-                  {lastCompletedOrder.items.filter(i => !i.name.startsWith('GST')).map((item, idx) => (
+                  {lastCompletedOrder.items.filter(i => !isTaxItemName(i.name)).map((item, idx) => (
                     <div key={idx} className="flex justify-between items-center text-sm">
                       <span className="text-[#374151] font-semibold">{item.name} <span className="text-[#9CA3AF] font-normal">x {item.qty} piece{item.qty > 1 ? 's' : ''}</span></span>
                       <span className="font-bold text-[#000000]">₹{(item.price * item.qty).toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
@@ -3486,7 +3504,7 @@ export default function POSBilling() {
                                   </td>
                                   <td className="p-3 text-xs font-semibold text-[#000000] text-right">
                                     {order.items.reduce(
-                                      (sum, i) => sum + ((i.name && !i.name.startsWith("GST (")) ? i.qty : 0),
+                                      (sum, i) => sum + ((i.name && !isTaxItemName(i.name)) ? i.qty : 0),
                                       0,
                                     )}{" "}
                                     pcs
@@ -4394,7 +4412,7 @@ export default function POSBilling() {
                   Order Items
                 </div>
                 <div className="space-y-3 mb-8">
-                  {selectedOrder.items.map((item, idx) => (
+                  {selectedOrder.items.filter((item) => !isTaxItemName(item.name)).map((item, idx) => (
                     <div
                       key={idx}
                       className="flex justify-between items-center"
@@ -4450,6 +4468,9 @@ export default function POSBilling() {
                       </span>
                     </div>
                   )}
+                  {taxBreakdown(selectedOrder.items.filter((item) => isTaxItemName(item.name)).map((item) => ({ name: item.name, amount: item.price * item.qty }))).map((row, index) => (
+                    <div key={index} className="flex justify-between text-sm"><span className="font-semibold">{row.label}</span><strong>₹{row.amount.toFixed(2)}</strong></div>
+                  ))}
                   <div className="flex justify-between text-lg pt-2 mt-2 border-t border-transparent">
                     <span className="text-[#000000] font-black uppercase tracking-tight">
                       Total{" "}
